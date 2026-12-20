@@ -21,7 +21,7 @@ C = loadConfig(); S = loadSave();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
 const keys = { left: false, right: false };
-let menu = 'main', shopFrom = 'main', resetArm = false;
+let menu = 'main', shopFrom = 'main', soundFrom = 'main', resetArm = false;
 const ui$ = $('ui'), pauseBtn = $('pauseBtn');
 const hm = t => { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); return h ? h + 'h ' + m + 'm' : m + 'm ' + Math.floor(t % 60) + 's'; };
 const regLabel = n => 'Region ' + (n % NREG + 1) + ' · ' + regionOf(n).name + (loopOf(n) ? ' (Loop ' + (loopOf(n) + 1) + ')' : '');
@@ -36,6 +36,7 @@ const MENUS = {
     <button data-act="regions">Choose region</button>
     <button data-act="shop">Upgrades</button>
     <button data-act="stats">Stats &amp; save</button>
+    <button data-act="sound">Sound</button>
     <p class="hint">Drag or A/D to steer. You fire automatically. Shoot gates to raise their numbers, break barrels (the same gun twice = dual wield), grab the coins, wipe out hordes, beat the boss — the road keeps going.</p>`,
   regions: () => `
     <h2>Choose region</h2>
@@ -72,7 +73,15 @@ const MENUS = {
     <p class="sub">${esc(regLabel(G.n))} · ${Math.round(prog() * 100)}%</p>
     <button class="pri" data-act="resume">Resume</button>
     <button data-act="retry">Restart region</button>
+    <button data-act="sound">Sound</button>
     <button data-act="menu">Quit to menu</button>`,
+  sound: () => `
+    <h2>Sound</h2>
+    <label class="vol">Music <input type="range" id="volMusic" min="0" max="1" step="0.05" value="${AudioCfg.music}"></label>
+    <label class="vol">Effects <input type="range" id="volSfx" min="0" max="1" step="0.05" value="${AudioCfg.sfx}"></label>
+    ${navigator.vibrate ? `<button data-act="haptics">Vibration: ${AudioCfg.haptics ? 'On' : 'Off'}</button>` : ''}
+    <p class="hint">Sound starts after your first tap. On iPhone, if you hear nothing, check the silent switch and the volume buttons.</p>
+    <button class="pri" data-act="back">Done</button>`,
   dead: () => `
     <h2 class="bad">DEFEATED</h2>
     <p class="sub">${esc(regLabel(G.n))} · ${G.phase === 'boss' ? 'at the boss' : G.phase === 'mini' ? 'at the mini-boss' : G.phase === 'swarm' ? 'overrun by the horde' : Math.round(prog() * 100) + '% through'}</p>
@@ -99,14 +108,17 @@ function startRun(n) { newRun(n); showMenu(null); }
 ui$.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const act = b.dataset.act;
+  if (act !== 'buy') sfx('ui');
   switch (act) {
     case 'continue': startRun(S.maxRegion); break;
     case 'regions': showMenu('regions'); break;
     case 'start': startRun(+b.dataset.n); break;
     case 'shop': shopFrom = menu; showMenu('shop'); break;
     case 'stats': showMenu('stats'); break;
-    case 'back': showMenu(menu === 'shop' ? shopFrom : 'main'); break;
-    case 'buy': if (buy(UPG[b.dataset.k])) { saveGame(); showMenu('shop'); } break;
+    case 'back': showMenu(menu === 'shop' ? shopFrom : menu === 'sound' ? soundFrom : 'main'); break;
+    case 'buy': if (buy(UPG[b.dataset.k])) { sfx('buy'); saveGame(); showMenu('shop'); } else sfx('deny'); break;
+    case 'sound': soundFrom = menu; showMenu('sound'); break;
+    case 'haptics': AudioCfg.haptics = !AudioCfg.haptics; saveAudioCfg(); if (AudioCfg.haptics) navigator.vibrate(30); showMenu('sound'); break;
     case 'resume': showMenu(null); break;
     case 'retry': startRun(G.n); break;
     case 'menu': saveGame(); showMenu('main'); break;
@@ -120,6 +132,11 @@ ui$.addEventListener('click', e => {
       else { resetArm = false; S = freshSave(); saveGame(); newRun(0); showMenu('main'); }
       break;
   }
+});
+ui$.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'volMusic') { AudioCfg.music = +e.target.value; saveAudioCfg(); }
+  else if (id === 'volSfx') { AudioCfg.sfx = +e.target.value; saveAudioCfg(); sfx('coin'); }
 });
 pauseBtn.addEventListener('click', () => { if (G.state === 'play' && !menu) showMenu('pause'); });
 hooks.onDeath = () => { if (!Sim.on) setTimeout(() => { if (G.state === 'dead') showMenu('dead'); }, 1000); };
@@ -245,6 +262,7 @@ function frame(now) {
     if (done || (simDraw += raw) > 0.5) { simDraw = 0; renderSim(); }
     if (done) showMenu('main');
     ctx.setTransform(view * dpr, 0, 0, view * dpr, 0, 0); ctx.fillStyle = '#12141a'; ctx.fillRect(0, 0, W, H);
+    audioTick();
     if (Sim.on) { label('BALANCE SIM', W / 2, 380, 36, '#ffcf3a'); label(hm(S.stats.time) + ' simulated', W / 2, 430, 20, '#fff'); label(regLabel(S.maxRegion), W / 2, 465, 16, '#cfe'); }
     requestAnimationFrame(frame); return;
   }
@@ -258,6 +276,7 @@ function frame(now) {
     G.parts = G.parts.filter(p => p.life > 0); G.shake = Math.max(0, G.shake - raw * 2.5); G.flash = Math.max(0, G.flash - raw);
   }
   render();
+  audioTick();
   if (G.state === 'dead') { ctx.fillStyle = 'rgba(10,0,0,.35)'; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }

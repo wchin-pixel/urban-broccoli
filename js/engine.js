@@ -191,19 +191,22 @@ function spawnSwarm(z) {
       { hpMul, big: 0.6, r: 0.2, swarm: true, coins: 1, active: true });
   }
   G.swarm = { z, n, left: n, started: false };
+  sfx('hordeIn');
   G.banners.push({ t: 2.6, title: 'HORDE INCOMING', sub: 'Wipe out all ' + n + ' — each one that reaches you hurts', c: '#ff9a3a' });
 }
 function swarmCleared() {
   G.swarm = null; G.swarmI++; G.phase = 'run';
   SwarmLog.wins[G.n] = (SwarmLog.wins[G.n] || 0) + 1;
   const c = coinValue(C.swarmCoins); dropCoins(G.px, G.z + 5, c, 16, true);
+  sfx('hordeClear');
   G.banners.push({ t: 2, title: 'HORDE CLEARED', sub: '+' + fmt(c) + ' coins', c: '#7fff9a' });
 }
 function breach(e) {
   e.hp = 0; burst(e.x, e.z, 0.5, e.d.c, 5);
   if (C.godMode || G.state !== 'play') return;
   if (Math.random() < metaEff('dodge')) return;
-  if (G.shields > 0) { G.shields--; ring(G.px, G.z, 1, '#7cc4ff'); return; }
+  if (G.shields > 0) { G.shields--; ring(G.px, G.z, 1, '#7cc4ff'); sfx('shieldBreak'); return; }
+  sfx('breach');
   G.hp -= dmgScale(G.n) * C.swarmBreachDmg; G.flash = 0.18; G.shake += 0.15 * C.screenShake;
   if (G.hp <= 0) die();
 }
@@ -240,6 +243,7 @@ function eproj(x, z, vx, vz, dmg, c) { G.eproj.push({ x, z, vx, vz, dmg, c: c ||
 function shootAt(x, z, speed, dmg, c, spreadAng) {
   const a = Math.atan2(G.px - x, G.z - z) + (spreadAng || 0);
   eproj(x, z, Math.sin(a) * speed, Math.cos(a) * speed, dmg, c);
+  sfx('eshot', { x });
 }
 // ---------- coins: always whole numbers, dropped in the world, magnetised to the player ----------
 function addCoins(v) { v = Math.round(v); if (v <= 0) return; S.coins += v; G.runCoins += v; S.stats.coins += v; }
@@ -269,7 +273,7 @@ function updDrops(dt) {
       c.sp += 60 * dt;
       const dx = G.px - c.x, dz = G.z + 0.2 - c.z, d = Math.hypot(dx, dz), step = c.sp * dt;
       if (d <= step + 0.35) {
-        addCoins(c.v); G.coinPulse = 0.2;
+        addCoins(c.v); G.coinPulse = 0.2; sfx('coin');
         if (G.parts.length < 420) part(G.px + rnd(-0.2, 0.2), G.z + 0.2, 1.1, rnd(-1, 1), rnd(-0.5, 1), 3, '#ffe066', 0.08);
         continue;
       }
@@ -286,10 +290,11 @@ function damageEnemy(e, d) {
   const eff = Math.max(d * 0.2, d - e.armor);
   logDmg(Math.min(eff, e.hp)); e.hp -= eff; e.hit = 0.07;
   if (C.damageNumbers) floatText(e.x, e.z, fmt(eff), d > G.s.dmg * 1.01 ? '#ffd23a' : '#fff', 0.5, e.h);
-  if (e.hp <= 0) killEnemy(e);
+  if (e.hp <= 0) killEnemy(e); else sfx('hit');
 }
 function killEnemy(e) {
   e.hp = 0; G.runKills++; S.stats.kills++;
+  sfx('kill', e);
   dropCoins(e.x, e.z, coinValue(e.coins), e.elite ? 6 : e.swarm ? 1 : 3);
   burst(e.x, e.z, 0.6, e.d.c, e.elite ? 18 : e.swarm ? 4 : 8);
   splat(e.x, e.z, e.d.c, e.r * (e.swarm ? 1.3 : 1.8));
@@ -299,30 +304,30 @@ function killEnemy(e) {
 }
 function enemyBoom(e) {
   e.hp = 0;
-  ring(e.x, e.z, 1.8, '#ffb02e'); burst(e.x, e.z, 0.5, '#ff7a2a', 14);
+  ring(e.x, e.z, 1.8, '#ffb02e'); burst(e.x, e.z, 0.5, '#ff7a2a', 14); sfx('boom', 0.8);
   if (Math.abs(e.z - G.z) < 1.8 && Math.abs(e.x - G.px) < 1.8) hurt(dmgScale(G.n));
   for (const o of G.enemies) if (o !== e && o.hp > 0 && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < 3.2) damageEnemy(o, e.maxHp * 2);
 }
 function damageBarrel(br, d) {
   logDmg(Math.min(d, br.hp)); br.hp -= d; br.hit = 0.07;
-  if (br.hp > 0) return;
-  burst(br.x, br.z, 0.6, '#c8a060', 14);
+  if (br.hp > 0) { sfx('hit'); return; }
+  burst(br.x, br.z, 0.6, '#c8a060', 14); sfx('barrel', br);
   switch (br.reward) {
     case 'weapon': {
       const gun = br.gun;
-      if (gun > G.weapon && gun <= weaponCap(G.n)) { G.weapon = gun; floatText(br.x, br.z, dualName() + '!', '#ffcf3a', 1.4, 1.6); }
-      else if (gun === G.weapon && G.dual < C.maxDual) { G.dual++; G.shake += 0.15 * C.screenShake; ring(G.px, G.z, 1.2, '#ffcf3a'); floatText(br.x, br.z, dualName() + '!', '#ffcf3a', 1.6, 1.6); }
+      if (gun > G.weapon && gun <= weaponCap(G.n)) { G.weapon = gun; sfx('gun'); floatText(br.x, br.z, dualName() + '!', '#ffcf3a', 1.4, 1.6); }
+      else if (gun === G.weapon && G.dual < C.maxDual) { G.dual++; sfx('dual'); G.shake += 0.15 * C.screenShake; ring(G.px, G.z, 1.2, '#ffcf3a'); floatText(br.x, br.z, dualName() + '!', '#ffcf3a', 1.6, 1.6); }
       else { const c = coinValue(15); dropCoins(br.x, br.z, c, 8); floatText(br.x, br.z, '+' + fmt(c) + ' COINS', '#ffd23a', 1.2, 1.6); }
       break;
     }
     case 'coins': { const c = coinValue(15); dropCoins(br.x, br.z, c, 8); floatText(br.x, br.z, '+' + fmt(c) + ' COINS', '#ffd23a', 1.2, 1.6); break; }
-    case 'heal': { const h = Math.max(2, Math.round(G.maxHp * 0.25)); G.hp = Math.min(G.maxHp, G.hp + h); floatText(br.x, br.z, '+' + h + ' HP', '#6fe08a', 1.2, 1.6); break; }
-    case 'shield': G.shields = Math.min(5, G.shields + 1); floatText(br.x, br.z, '+1 SHIELD', '#7cc4ff', 1.2, 1.6); break;
+    case 'heal': { sfx('heal'); const h = Math.max(2, Math.round(G.maxHp * 0.25)); G.hp = Math.min(G.maxHp, G.hp + h); floatText(br.x, br.z, '+' + h + ' HP', '#6fe08a', 1.2, 1.6); break; }
+    case 'shield': sfx('shieldUp'); G.shields = Math.min(5, G.shields + 1); floatText(br.x, br.z, '+1 SHIELD', '#7cc4ff', 1.2, 1.6); break;
     default: explode(br.x, br.z);
   }
 }
 function explode(x, z) {
-  G.shake += 0.5 * C.screenShake; ring(x, z, C.explodeRadius, '#ffcc55');
+  G.shake += 0.5 * C.screenShake; ring(x, z, C.explodeRadius, '#ffcc55'); sfx('boom', { x, s: 1.4 });
   for (let i = 0; i < 24; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 6; part(x, z, 0.5, Math.cos(a) * v, Math.sin(a) * v, 3 + Math.random() * 5, i % 2 ? '#ffb02e' : '#ff4b2b', 0.18); }
   const r2 = C.explodeRadius ** 2, dmg = C.explodeDmg * hpScale(G.n, prog());
   for (const e of G.enemies) if (e.hp > 0 && (e.x - x) ** 2 + (e.z - z) ** 2 < r2) damageEnemy(e, dmg);
@@ -331,18 +336,18 @@ function explode(x, z) {
   const b = G.boss; if (b && b.active && b.shieldT <= 0 && (b.x - x) ** 2 + (b.z - z) ** 2 < r2 + 2) damageBoss(dmg);
 }
 function mineBoom(h) {
-  h.dead = true; ring(h.x, h.z, 1.5, h.d.c); burst(h.x, h.z, 0.4, h.d.c, 12); G.shake += 0.2 * C.screenShake;
+  h.dead = true; ring(h.x, h.z, 1.5, h.d.c); burst(h.x, h.z, 0.4, h.d.c, 12); sfx('boom', 0.9); G.shake += 0.2 * C.screenShake;
   if (Math.abs(h.z - G.z) < 1.5 && Math.abs(h.x - G.px) < 1.5) hurt(dmgScale(G.n));
   for (const e of G.enemies) if (e.hp > 0 && (e.x - h.x) ** 2 + (e.z - h.z) ** 2 < 2.5) damageEnemy(e, e.maxHp);
 }
 function damageBoss(d) {
-  const b = G.boss; logDmg(Math.min(d, b.hp)); b.hp -= d; b.hit = 0.06;
+  const b = G.boss; logDmg(Math.min(d, b.hp)); b.hp -= d; b.hit = 0.06; sfx('bhit');
   if (C.damageNumbers) floatText(b.x + rnd(-0.6, 0.6), b.z, fmt(d), '#fff', 0.5, b.h);
   if (b.hp <= 0) bossDown();
 }
 function bossDown() {
   const b = G.boss; G.boss = null;
-  G.shake += 1.2 * C.screenShake;
+  G.shake += 1.2 * C.screenShake; sfx('bossDown', b.mini);
   for (let i = 0; i < 4; i++) burst(b.x + rnd(-1, 1), b.z, 1 + Math.random() * 2, i % 2 ? b.d.c : '#ffb02e', 20);
   splat(b.x, b.z, b.d.c, b.r * 1.6);
   G.eproj = []; G.marks = []; G.waves = []; G.beams = [];
@@ -359,17 +364,18 @@ function bossDown() {
 
 function hurt(n) {
   if (n <= 0 || C.godMode || G.inv > 0 || G.state !== 'play') return false;
-  if (Math.random() < metaEff('dodge')) { G.inv = 0.3; floatText(G.px, G.z, 'DODGE', '#bfe6ff', 0.7, 1.6); return false; }
-  if (G.shields > 0) { G.shields--; G.inv = C.iFrames; floatText(G.px, G.z, 'SHIELD', '#7cc4ff', 0.8, 1.6); ring(G.px, G.z, 1, '#7cc4ff'); return false; }
-  G.hp -= n; G.inv = C.iFrames; G.flash = 0.3; G.shake += 0.45 * C.screenShake;
+  if (Math.random() < metaEff('dodge')) { G.inv = 0.3; sfx('dodge'); floatText(G.px, G.z, 'DODGE', '#bfe6ff', 0.7, 1.6); return false; }
+  if (G.shields > 0) { G.shields--; G.inv = C.iFrames; sfx('shieldBreak'); floatText(G.px, G.z, 'SHIELD', '#7cc4ff', 0.8, 1.6); ring(G.px, G.z, 1, '#7cc4ff'); return false; }
+  G.hp -= n; G.inv = C.iFrames; G.flash = 0.3; G.shake += 0.45 * C.screenShake; sfx('hurt');
   burst(G.px, G.z, 0.7, '#2f7bf0', 10);
   if (G.hp <= 0) die();
   return true;
 }
-function die() { G.hp = 0; G.state = 'dead'; G.deadT = 0; S.stats.deaths++; saveGame(); if (hooks.onDeath) hooks.onDeath(); }
+function die() { sfx('die'); G.hp = 0; G.state = 'dead'; G.deadT = 0; S.stats.deaths++; saveGame(); if (hooks.onDeath) hooks.onDeath(); }
 
 function fire(s) {
   if (G.bullets.length > 700) return;
+  sfx('shot', G.weapon);
   const n = s.streams;
   // dual wield: volleys alternate between the guns
   const gx = G.dual ? [0.2, -0.26, 0.3, -0.36, 0.2, -0.26, 0.3][(G.fireSide = (G.fireSide + 1) % (Math.min(G.dual, 3) + 1))] : 0.18;
@@ -384,7 +390,7 @@ function bulletHit(b, z0) {
     if (!g.used && g.z > z0 && g.z <= b.z) {
       const sd = g.sides[b.x < 0 ? 0 : 1], d = GATES[sd.type];
       if (d) sd.value = Math.min(sd.value + d.perHit * C.gateHitGain, d.cap !== undefined ? d.cap : d.max * C.gateCapMult);
-      sd.flash = 0.06; return true;
+      sd.flash = 0.06; sfx('gatehit'); return true;
     }
   }
   for (const h of G.hazards) {
@@ -410,7 +416,7 @@ function bulletHit(b, z0) {
 }
 function hitHazard(h, d) {
   h.hp -= d; h.hit = 0.07; logDmg(d);
-  if (h.hp <= 0) { h.dead = true; burst(h.x, h.z, 0.6, h.d.c, 12); dropCoins(h.x, h.z, coinValue(2), 2); }
+  if (h.hp <= 0) { sfx('boom', 0.6); h.dead = true; burst(h.x, h.z, 0.6, h.d.c, 12); dropCoins(h.x, h.z, coinValue(2), 2); }
 }
 
 function applyGate(sd, g) {
@@ -425,6 +431,7 @@ function applyGate(sd, g) {
     case 'heal': if (v >= 0) G.hp = Math.min(G.maxHp, G.hp + v); else hurt(-v); break;
   }
   floatText(G.px, g.z + 1, gateText(sd), v >= 0 ? '#7cc4ff' : '#ff7a7a', 1.2, 1.8);
+  sfx('gate', v >= 0);
 }
 function gateText(sd) {
   const d = GATES[sd.type]; if (!d) return '?';
@@ -438,13 +445,13 @@ function bossAttack(b, a) {
   switch (type) {
     case 'fan': { const n = p.n || 5, sp = p.spread || 0.22; for (let i = 0; i < n; i++) shootAt(b.x, b.z - 1, v, ds, col, (i - (n - 1) / 2) * sp); break; }
     case 'burst': b.burst = { n: p.n || 8, t: 0 }; break;
-    case 'summon': for (let i = 0; i < (p.n || 4); i++) addEnemy(p.k, b.x + rnd(-2.5, 2.5), b.z - 1.5 - rnd(0, 2), 0.6, { active: true }); break;
-    case 'slam': G.waves.push({ z: b.z - 1, gx: rnd(-ROAD + 1, ROAD - 1), gw: p.gap || 1.9, v: p.v || 9, dmg: ds, c: col, hit: false }); G.shake += 0.3 * C.screenShake; break;
-    case 'bombs': for (let i = 0; i < (p.n || 4); i++) G.marks.push({ x: clamp(i ? G.px + rnd(-2.2, 2.2) : G.px, -ROAD + 0.4, ROAD - 0.4), z: G.z + rnd(-0.4, 1.2), t: 0, delay: 1.3, rad: 1.1, dmg: ds, c: '#ff5a3a' }); break;
-    case 'laser': G.beams.push({ x: G.px, w: p.w || 1.3, warn: 0.9, dur: 0.8, t: 0, dmg: ds, c: col, z: b.z }); break;
+    case 'summon': sfx('summon'); for (let i = 0; i < (p.n || 4); i++) addEnemy(p.k, b.x + rnd(-2.5, 2.5), b.z - 1.5 - rnd(0, 2), 0.6, { active: true }); break;
+    case 'slam': sfx('slam'); G.waves.push({ z: b.z - 1, gx: rnd(-ROAD + 1, ROAD - 1), gw: p.gap || 1.9, v: p.v || 9, dmg: ds, c: col, hit: false }); G.shake += 0.3 * C.screenShake; break;
+    case 'bombs': sfx('warn'); for (let i = 0; i < (p.n || 4); i++) G.marks.push({ x: clamp(i ? G.px + rnd(-2.2, 2.2) : G.px, -ROAD + 0.4, ROAD - 0.4), z: G.z + rnd(-0.4, 1.2), t: 0, delay: 1.3, rad: 1.1, dmg: ds, c: '#ff5a3a' }); break;
+    case 'laser': sfx('laserWarn'); G.beams.push({ x: G.px, w: p.w || 1.3, warn: 0.9, dur: 0.8, t: 0, dmg: ds, c: col, z: b.z }); break;
     case 'rain': b.rain = { n: p.n || 10, t: 0, iv: 2 / (p.n || 10) }; break;
-    case 'shield': b.shieldT = p.dur || 3; break;
-    case 'charge': b.chg = { ph: 'tele', t: 0.8, x: G.px }; break;
+    case 'shield': sfx('bshield'); b.shieldT = p.dur || 3; break;
+    case 'charge': sfx('roar', 0.7); b.chg = { ph: 'tele', t: 0.8, x: G.px }; break;
   }
 }
 function updBoss(dt) {
@@ -455,14 +462,14 @@ function updBoss(dt) {
   if (p2 && !b.p2 && b.hp < b.maxHp * (p2.at || 0.5)) {
     b.p2 = true; b.cdMul = p2.cdMul || 0.85;
     if (p2.add) for (const a of p2.add) { b.atk.push(a); b.cds.push(1); }
-    G.banners.push({ t: 1.4, title: 'ENRAGED!', sub: b.d.n, c: '#ff5050' });
+    G.banners.push({ t: 1.4, title: 'ENRAGED!', sub: b.d.n, c: '#ff5050' }); sfx('enraged');
   }
   if (b.chg) {
     const c = b.chg;
     if (c.ph === 'tele') { c.t -= dt; if (c.t <= 0) { c.ph = 'dash'; c.x = G.px; } }
     else if (c.ph === 'dash') {
       b.z -= 18 * dt; b.x += clamp(c.x - b.x, -1, 1) * 6 * dt;
-      if (b.z - G.z < 1.6) { if (Math.abs(b.x - G.px) < b.r + PLAYER_R) hurt(2 * ds); c.ph = 'back'; G.shake += 0.4 * C.screenShake; }
+      if (b.z - G.z < 1.6) { if (Math.abs(b.x - G.px) < b.r + PLAYER_R) hurt(2 * ds); c.ph = 'back'; G.shake += 0.4 * C.screenShake; sfx('slam'); }
     } else { b.z += 7 * dt; if (b.z - G.z >= b.hold) b.chg = null; }
   } else {
     const dz = b.z - G.z;
@@ -702,7 +709,7 @@ function update(dt) {
   for (const m of G.marks) {
     m.t += dt;
     if (m.t >= m.delay) {
-      m.done = true; ring(m.x, m.z, m.rad, m.c); burst(m.x, m.z, 0.3, m.c, 10); G.shake += 0.15 * C.screenShake;
+      m.done = true; ring(m.x, m.z, m.rad, m.c); burst(m.x, m.z, 0.3, m.c, 10); G.shake += 0.15 * C.screenShake; sfx('boom', { x: m.x, s: 0.6 });
       if (Math.abs(G.px - m.x) < m.rad + PLAYER_R * 0.5 && Math.abs(G.z - m.z) < m.rad) hurt(m.dmg);
     }
   }
@@ -716,6 +723,7 @@ function update(dt) {
 
   for (const b of G.beams) {
     b.t += dt;
+    if (!b.on && b.t > b.warn) { b.on = true; sfx('beam'); }
     if (b.t > b.warn && b.t < b.warn + b.dur && Math.abs(G.px - b.x) < b.w / 2 + PLAYER_R * 0.5) hurt(b.dmg);
   }
   G.beams = G.beams.filter(b => b.t < b.warn + b.dur);
@@ -742,7 +750,7 @@ function ambient(dt) {
   if (a.wind) {
     const w = G.wind;
     if (w.dur > 0) { w.dur -= dt; G.tx += w.v * dt; G.px += w.v * dt; }
-    else { w.t -= dt; if (w.t <= 0) { w.v = w.nv * a.wind.force; w.dur = 2.2; w.t = rnd(4, 7); w.nv = Math.random() < 0.5 ? -1 : 1; } }
+    else { w.t -= dt; if (w.t <= 0) { sfx('gust'); w.v = w.nv * a.wind.force; w.dur = 2.2; w.t = rnd(4, 7); w.nv = Math.random() < 0.5 ? -1 : 1; } }
   }
 }
 

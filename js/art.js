@@ -130,5 +130,8 @@ const SPRITES = {
   'barrel:heal': 'art/barrels/heal.webp',
   'barrel:shield': 'art/barrels/shield.webp'
 };
+// Optional sound files: sound name (see SFX in js/audio.js, e.g. 'kill', 'coin', 'bossDown') → URL.
+// A listed file replaces the synthesized sound; anything not listed stays synthesized.
+const SOUNDS = {};
 const FONT_FILES = ['fonts/PermanentMarker-Regular.ttf', 'fonts/BlackOpsOne-Regular.ttf'];
-const ART_FILES = Object.values(SPRITES).map(v => typeof v === 'string' ? v : v.src).concat(FONT_FILES);
+const ART_FILES = Object.values(SPRITES).map(v => typeof v === 'string' ? v : v.src).concat(FONT_FILES, Object.values(SOUNDS));
