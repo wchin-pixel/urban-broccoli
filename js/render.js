@@ -224,7 +224,8 @@ function brushDabs(k, band) {
     ellipse(p.x, p.y, p.s * (onRoad ? 0.35 : 0.6) * (0.6 + h1), p.s * (onRoad ? 0.03 : 0.07));
   }
 }
-const PROP_H = { haybales: 1.1, crates: 1.1, tree: 2.5, cactus: 1.7, pine: 2.3, reed: 1.2, rock: 1, lamp: 2.5, grave: 0.9, crystal: 1.9, palm: 2.5, junk: 1, pylon: 2.7, spire: 3.1 };
+const PROP_H = { haybales: 1.1, crates: 1.1, tree: 2.5, cactus: 1.7, rocks: 1, pine: 2.3, iceblock: 1.2, reed: 1.5, shroom: 1,
+  rock: 1, embertree: 2.8, lamp: 2.5, vending: 1.7, grave: 0.9, gnarltree: 3.4, crystal: 1.9, palm: 2.5, junk: 1, pylon: 2.7, spire: 3.1 };
 function drawProp(type, p, P, side) {
   const s = p.s, x = p.x, y = p.y;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ellipse(x, y, s * 0.5, s * 0.12);
@@ -806,7 +807,11 @@ function render() {
   for (const it of list) it[1]();
   drawLook(G.region.look);
   for (const f of G.floats) { const p = proj(f.x, f.z); if (!p) continue; ctx.globalAlpha = clamp(f.life / f.max * 2, 0, 1); label(f.text, p.x, p.y - f.y * p.s, Math.max(12, Math.min(28, p.s * 0.35)), f.c); ctx.globalAlpha = 1; }
-  if (fogDist < VIEW) { const fy = HORIZON + CAMH * F / fogDist; const g = ctx.createLinearGradient(0, HORIZON - 20, 0, fy + 40); g.addColorStop(0, P.sky2); g.addColorStop(0.7, P.sky2); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.fillRect(-20, HORIZON - 20, W + 40, fy - HORIZON + 60); ctx.globalAlpha = 1; }
+  if (fogDist < VIEW) {
+    const L = G.region.look, top = L ? HORIZON - 4 : HORIZON - 20, fy = HORIZON + CAMH * F / fogDist, col = L ? L.haze : P.sky2;
+    const g = ctx.createLinearGradient(0, top, 0, fy + 40); g.addColorStop(0, col); g.addColorStop(0.7, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = L ? 0.6 : 0.85; ctx.fillStyle = g; ctx.fillRect(-20, top, W + 40, fy - top + 40); ctx.globalAlpha = 1;
+  }
   if (G.region.amb && G.region.amb.wind && G.wind.dur > 0) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; for (let i = 0; i < 14; i++) { const y = HORIZON + hash(i) * (H - HORIZON), x = ((G.t * 900 * Math.sign(G.wind.v) + hash(i + 5) * W) % W + W) % W; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 40 * Math.sign(G.wind.v), y); ctx.stroke(); } }
   ctx.restore();
   if (G.flash > 0) { ctx.fillStyle = 'rgba(255,40,40,' + (G.flash * 0.9) + ')'; ctx.fillRect(0, 0, W, H); }
