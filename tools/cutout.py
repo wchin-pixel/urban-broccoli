@@ -3,6 +3,7 @@
   python tools/cutout.py in.png out.webp [--height 320] [--bg ff00ff] [--tol 90]
   python tools/cutout.py sheet.png out_dir --split name1,name2,... [--height 200]
   python tools/cutout.py sky.png out.webp --backdrop --crop-bottom 0.85 --width 1120
+  python tools/cutout.py turnaround.jpg back.webp --crop 664,0,982,524 --bg b2b0bb --tol 24 --holes 8
 
 Background removal flood-fills from the image border, so background-coloured pixels inside the
 figure survive. Sprites are trimmed so the feet sit on the bottom edge (they're drawn bottom-centred).
@@ -88,9 +89,11 @@ if __name__ == '__main__':
     ap.add_argument('--bg', default='ff00ff'); ap.add_argument('--tol', type=int, default=90)
     ap.add_argument('--holes', type=int, default=40, help='also clear enclosed pockets this close to the bg colour (0 = off)')
     ap.add_argument('--split'); ap.add_argument('--backdrop', action='store_true')
+    ap.add_argument('--crop', help='x0,y0,x1,y1: use only this box of the source (e.g. one view of a turnaround)')
     ap.add_argument('--crop-bottom', type=float, default=1.0, help='backdrop: keep this fraction from the top')
     o = ap.parse_args()
     im = Image.open(o.src)
+    if o.crop: im = im.crop(tuple(int(v) for v in o.crop.split(',')))
     if o.backdrop:
         im = im.convert('RGB'); im = im.crop((0, 0, im.width, round(im.height * o.crop_bottom)))
         if o.width: im = im.resize((o.width, round(im.height * o.width / im.width)), Image.LANCZOS)

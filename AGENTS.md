@@ -245,8 +245,13 @@ __calStart(); __work();      // per-region horde calibration (repeat __work unti
 A hand-painted, graffiti-punk look: painterly backdrops, thick dark ink outlines, a saturated
 palette (tangerine `#f07a1e`, hot magenta `#ff2bb0`, acid lime `#b6ff2b`, paper `#f4ead6`,
 plum `#241a2e`), spray-paint/tape/sticker HUD, paint-splat kill decals, marker and stencil fonts.
-- **Hero:** the owner supplies their own character art. Until then the player stays the blue
-  placeholder. **Don't draw a hero yourself**, and keep every other character, name and asset original.
+- **Hero:** the owner supplied and approved their own character art (Dec 2026). `art/hero/` holds the
+  back view cut from their turnaround (`back.webp`), the launcher extracted from it (`gun.webp`,
+  used for dual wield) and a HUD portrait (`portrait.webp`). Use only the owner's art for the hero:
+  **don't draw or generate hero art yourself**. Keep every other character, name and asset original.
+  The hero is a single image, so it gets procedural motion (footstep bounce, sway, lean into steering).
+  A run-cycle strip from the owner would replace that automatically. Its on-screen size is the
+  visual-only `heroScale` slider (Feel & debug); the hitbox stays `PLAYER_R`.
 - **Regions:** keep all 12 themes and repaint each in this style. **Green Valley (region 1) is done**
   and is the reference slice. The other 11 still use inked shape art.
 
@@ -257,7 +262,8 @@ lists (plus `FONT_FILES`) is cached for offline play automatically. Keys:
 - an enemy's display name or its key (`'Ice Imp'` or `'grunt'`). The name is tried first, because two regions share the key `imp`.
 - `'boss:<Boss name>'` for mini-bosses and bosses
 - `'barrel:<reward>'` (weapon / coins / explode / heal / shield), falling back to `'barrel'`
-- `'gun:<Weapon name>'`: the extra guns drawn on the hero when dual-wielding
+- `'gun:<Weapon name>'`, falling back to `'gun'`: the extra guns drawn on the hero when dual-wielding, placed at the `mounts` listed on the `player` entry (one per dual level)
+- `'hud:portrait'`: square face shot in the HUD next to the HP bar
 - `'prop:<prop type>'` (tree, cactus, pine, …): roadside props
 - `'sky:<Region name>'`: a painted backdrop. Its bottom edge sits on the horizon; `pal.sky1` fills above it. Match `pal.grass`/`grass2` to its bottom band so there's no seam.
 
