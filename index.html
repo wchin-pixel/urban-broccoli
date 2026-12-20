@@ -93,6 +93,8 @@ kbd{background:#2a2f3c;border:1px solid #394050;border-bottom-width:2px;border-r
 #ui textarea{background:#0e0a18}
 #ui .vol{display:flex;align-items:center;gap:12px;font:italic 800 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--paper)}
 #ui .vol input{flex:1;accent-color:var(--mag);height:28px}
+#offline{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);z-index:5;pointer-events:none;white-space:nowrap;padding:6px 14px;border-radius:999px;font:italic 800 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.4px;text-transform:uppercase;color:var(--paper);background:rgba(20,16,36,.88);border:1.5px solid rgba(42,216,255,.6);box-shadow:0 0 10px rgba(42,216,255,.3);transition:opacity .6s}
+#offline.ok{border-color:rgba(120,255,170,.7);box-shadow:0 0 10px rgba(120,255,170,.35)}
 </style>
 </head>
 <body>
@@ -102,6 +104,7 @@ kbd{background:#2a2f3c;border:1px solid #394050;border-bottom-width:2px;border-r
       <canvas id="c"></canvas>
       <div id="ui"></div>
       <button id="pauseBtn" aria-label="Pause" hidden>II</button>
+      <div id="offline" hidden></div>
     </div>
     <button id="togglePanel" title="Toggle tuning panel (Tab)">Tuning ☰</button>
   </div>
@@ -152,7 +155,13 @@ kbd{background:#2a2f3c;border:1px solid #394050;border-bottom-width:2px;border-r
 <script src="js/ui.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const badge = document.getElementById('offline');
+  const show = (text, ok) => { badge.textContent = text; badge.className = ok ? 'ok' : ''; badge.hidden = false; badge.style.opacity = 1; };
+  if (!navigator.serviceWorker.controller) show('Saving game for offline play…');
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    show('Ready to play offline', true);
+    setTimeout(() => { badge.style.opacity = 0; setTimeout(() => { badge.hidden = true; }, 700); }, 3500);
+  }).catch(() => show('Offline save failed: reload while online'));
 }
 </script>
 </body>
