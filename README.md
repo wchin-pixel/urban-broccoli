@@ -36,6 +36,12 @@ once while online and use **Add to Home Screen**. After that it plays with no co
 ## Files
 
 `index.html` · `js/config.js` (tunables) · `js/regions.js` (region content) · `js/engine.js`
-(simulation) · `js/render.js` (drawing + `SPRITES` skin hook) · `js/bot.js` (bot + sim) ·
-`js/ui.js` (menus, saves, input, loop) · `sw.js` (offline cache) · `tools/balance-console.js`
-(calibration helpers).
+(simulation) · `js/art.js` (sprite manifest) · `js/render.js` (drawing) · `js/bot.js` (bot + sim) ·
+`js/ui.js` (menus, saves, input, loop) · `sw.js` (offline cache) · `art/`, `fonts/` (skin assets) ·
+`tools/balance-console.js` (calibration helpers) · `tools/cutout.py` (sprite cut-out).
+
+## Art
+
+Hand-painted graffiti-punk style. Green Valley is fully painted; the other regions use inked
+shape art for now. To add your hero, drop a back-view transparent image in `art/` and set
+`player` in `js/art.js`. The spec is in AGENTS.md §8.

@@ -15,7 +15,7 @@
 const REGIONS = [
   {
     name: 'Green Valley', hordeMul: 0.6, sky: 'hills', prop: 'tree',
-    pal: { sky1: '#4fb0f0', sky2: '#c9ecff', hill: '#8fcf7a', grass: '#5fb24f', grass2: '#56a647', road: '#d2cbbd', road2: '#c5bdae', curbA: '#e8473f', curbB: '#f5f5f5', prop: '#2f7d32', prop2: '#7a4a22' },
+    pal: { sky1: '#2aa6e8', sky2: '#c9ecff', hill: '#7ca242', grass: '#6a9440', grass2: '#62893b', road: '#d2cbbd', road2: '#c5bdae', curbA: '#e8473f', curbB: '#f5f5f5', prop: '#2f7d32', prop2: '#7a4a22' },
     enemies: {
       grunt: { n: 'Grunt', b: 'walk', s: 'human', c: '#e2463b', hp: 1, w: 5 },
       scout: { n: 'Scout', b: 'run', s: 'human', c: '#f08a24', hp: 0.6, r: 0.3, h: 1.2, w: 2 },
