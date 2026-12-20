@@ -209,6 +209,7 @@ const REGIONS = [
       { k: 'wall', n: 'Bulkhead', w: 1.4, c: '#8a9aaa' }
     ],
     amb: { wind: { force: 2 }, rain: { n: 'Bombardment', every: 3.4, c: '#ff5a3a' } },
+    look: { props: ['pylon', 'crates', 'pylon'], haze: '#e8c49a', hazeA: 0.5, glow: '#ffc860', embers: '#ffd27a', dust: '#9aa6b6', shade: 0.65, grade: '#d8d4e0', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Sky Marshal', s: 'human', c: '#2a4a8a', a: '#ffcc33', h: 3.2, r: 1.1, hp: 100, feat: ['crown'], atk: [['burst', 2.6, { n: 8 }], ['laser', 5]] },
     boss: { n: 'Admiral Vex', s: 'mech', c: '#3a4a6a', a: '#ffcc33', h: 4.6, r: 1.5, hp: 230, feat: ['crown'],
       atk: [['rain', 4.5, { n: 12 }], ['laser', 4], ['burst', 2.4, { n: 12 }], ['summon', 8, { k: 'trooper', n: 4 }], ['shield', 12]], p2: { cdMul: 0.7 } }
@@ -228,6 +229,7 @@ const REGIONS = [
       { k: 'geyser', n: 'Void flare', w: 1, c: '#d27bff' }
     ],
     amb: { fog: 50, rain: { n: 'Void meteors', every: 2.8, c: '#b04bff' } },
+    look: { props: ['spire'], haze: '#8a5ad0', hazeA: 0.55, glow: '#c070ff', embers: '#d27bff', dust: '#6a5a8a', shade: 0.72, grade: '#e0d4f0', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Herald', s: 'orb', c: '#5a2a8a', a: '#ff4bd8', h: 3.4, r: 1.2, hp: 110, atk: [['laser', 3.5], ['fan', 2.6, { n: 8 }]] },
     boss: { n: 'The Devourer', s: 'worm', c: '#2a0f3d', a: '#ff4bd8', h: 5, r: 1.6, hp: 260, feat: ['eyes3', 'glow'],
       atk: [['fan', 2.4, { n: 9 }], ['laser', 4], ['slam', 4], ['bombs', 4, { n: 7 }], ['summon', 8, { k: 'shade', n: 6 }], ['shield', 12]],

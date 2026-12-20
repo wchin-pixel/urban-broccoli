@@ -224,7 +224,7 @@ function brushDabs(k, band) {
     ellipse(p.x, p.y, p.s * (onRoad ? 0.35 : 0.6) * (0.6 + h1), p.s * (onRoad ? 0.03 : 0.07));
   }
 }
-const PROP_H = { haybales: 1.1, tree: 2.5, cactus: 1.7, pine: 2.3, reed: 1.2, rock: 1, lamp: 2.5, grave: 0.9, crystal: 1.9, palm: 2.5, junk: 1, pylon: 2.7, spire: 3.1 };
+const PROP_H = { haybales: 1.1, crates: 1.1, tree: 2.5, cactus: 1.7, pine: 2.3, reed: 1.2, rock: 1, lamp: 2.5, grave: 0.9, crystal: 1.9, palm: 2.5, junk: 1, pylon: 2.7, spire: 3.1 };
 function drawProp(type, p, P, side) {
   const s = p.s, x = p.x, y = p.y;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ellipse(x, y, s * 0.5, s * 0.12);

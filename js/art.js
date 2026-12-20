@@ -192,6 +192,7 @@ const SPRITES = {
   'facade:Sky Fortress:2': 'art/sky-fortress/facade-2.webp',
   'facade:Sky Fortress:3': 'art/sky-fortress/facade-3.webp',
   'prop:pylon': 'art/sky-fortress/pylon.webp',
+  'prop:crates': 'art/sky-fortress/crates.webp',
   'Sky Trooper': 'art/sky-fortress/trooper.webp',
   'Jetpacker': 'art/sky-fortress/jet.webp',
   'Shield Knight': 'art/sky-fortress/knight.webp',
