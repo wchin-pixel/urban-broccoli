@@ -30,8 +30,16 @@ or `python -m http.server 8765`, or `npx serve -l 8765`. Then open http://localh
 
 ## Phone / offline
 
-Host the folder on any HTTPS static host (GitHub Pages, Netlify Drop, …). Open it on the phone
-once while online and use **Add to Home Screen**. After that it plays with no connection.
+Hosted on GitHub Pages from `main`: **https://wchin-pixel.github.io/urban-broccoli/** (every push to
+`main` redeploys in about a minute). The same link works on PC.
+
+- **iPhone:** open the link in Safari → Share → **Add to Home Screen**. Then open the new Home Screen
+  icon **once while online** and wait for the green **Ready to play offline** badge (the Home Screen app
+  keeps its own copy, separate from Safari).
+- **Android:** open the link in Chrome → ⋮ menu → **Install app** (or **Add to Home screen**), open it once
+  and wait for the same badge.
+- After that it runs full-screen with no connection. When online it picks up new builds automatically.
+- Saves live on each device. To move progress, use **Stats & Save → Export** on one device and **Import** on the other.
 
 ## Files
 

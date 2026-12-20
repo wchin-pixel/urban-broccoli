@@ -58,9 +58,12 @@ python -m http.server 8765        # or: npx serve -l 8765
 ```
 Then open http://localhost:8765/.
 
-- **Phone / offline:** put the folder on any HTTPS static host (GitHub Pages, Netlify Drop, …).
-  Open it once online and use "Add to Home Screen". After that it runs offline and full-screen.
-  The service worker is network-first, so an online phone always picks up new builds.
+- **Phone / offline:** GitHub Pages serves `main` at https://wchin-pixel.github.io/urban-broccoli/, so
+  pushing to `main` is a release. Phones use "Add to Home Screen" (iOS Safari) or "Install app" (Android Chrome),
+  then open the icon once online. iOS Home Screen apps have storage separate from Safari, which is why.
+  A badge (`#offline` in `index.html`) shows "Ready to play offline" once the service worker has cached
+  everything. The service worker is network-first, so an online phone always picks up new builds. Every file in
+  `ART_FILES` must exist, or the precache (and so offline play) fails.
 - **Tuning panel:** on the right; Tab toggles it. It is hidden by default on screens < 900 px wide.
 
 ---
@@ -371,7 +374,6 @@ python tools/texture.py verge.png art/<region>/verge.webp --size 512x512 --axes 
 - Volcano `hordeMul` 6.4 (see §5).
 - Possible additions: a coin-magnet upgrade, a pause-menu summary of carried power.
 - Sound is synthesized and has only been level-checked by rendering offline; it needs an ears-on pass on real phones. Any sound can be swapped for a file via `SOUNDS`.
-- Hosting for phone install isn't set up yet (any static HTTPS host works; no server code needed).
 - The cinematic renderer (textured ground, facades, haze, vignette, grade) has only been timed in a software-rendered
   headless browser. Check frame rate on a real phone; the cheapest levers are fewer facade slices, dropping the
   `grade` multiply, or a lower `dpr` cap.
