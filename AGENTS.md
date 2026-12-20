@@ -75,9 +75,9 @@ Then open http://localhost:8765/.
 | `js/engine.js` | Simulation only, no drawing or DOM: run/region lifecycle, spawners, combat, coins, horde, bosses, enemies, hazards, `update(dt)`. |
 | `js/art.js` | `SPRITES` image manifest, optional `SOUNDS` file overrides, and `ART_FILES` (everything to cache). Data only; also imported by `sw.js` (§8). |
 | `js/audio.js` | Synthesized sound effects, per-region music sequencer, Sound settings, haptics (§4 Sound). No files needed. |
-| `js/render.js` | Canvas drawing (pseudo-3D projection), sprite loading, inked fallback shape art, HUD. |
-| `art/`, `fonts/` | WebP sprites and backdrops per region; bundled Permanent Marker (Apache 2.0) and Black Ops One (OFL) fonts with their licences. |
-| `tools/cutout.py` | Turns magenta-background art into trimmed transparent WebP sprites (§8). |
+| `js/render.js` | Canvas drawing (pseudo-3D projection), textured ground, facades, region atmosphere, sprite loading, fallback shape art, HUD. |
+| `art/` | WebP art: `hero/`, `guns/` (8 tiers), `pickups/`, and one folder per region (sky, road, verge, facades, props, enemies, bosses). |
+| `tools/cutout.py`, `tools/texture.py` | Background removal into trimmed WebP sprites, and seamless ground tiles (§8). |
 | `js/bot.js` | Autoplay bot (`botSteer`), shop AI (`botShop`) and the headless **balance sim** (`simStart`/`simChunk`/`simEnd`). |
 | `js/ui.js` | Save and config persistence, menus, shop, input, tuning-panel binding, sim UI, main loop, `window.__gr` debug hook, boot. |
 | `sw.js` | Offline cache, network-first. **Bump `VERSION` on every release.** |
@@ -268,55 +268,76 @@ __calStart(); __work();      // per-region horde calibration (repeat __work unti
 ## 8. Skinning hook
 
 ### Art direction (owner's choice, Dec 2026)
-A hand-painted, graffiti-punk look: painterly backdrops, thick dark ink outlines, a saturated
-palette (tangerine `#f07a1e`, hot magenta `#ff2bb0`, acid lime `#b6ff2b`, paper `#f4ead6`,
-plum `#241a2e`), spray-paint/tape/sticker HUD, paint-splat kill decals, marker and stencil fonts.
-- **Hero:** the owner supplied and approved their own character art (Dec 2026). `art/hero/` holds the
-  back view cut from their turnaround (`back.webp`), the launcher extracted from it (`gun.webp`,
-  used for dual wield) and a HUD portrait (`portrait.webp`). Use only the owner's art for the hero:
-  **don't draw or generate hero art yourself**. Keep every other character, name and asset original.
-  The hero is a single image, so it gets procedural motion (footstep bounce, sway, lean into steering).
-  A run-cycle strip from the owner would replace that automatically. Its on-screen size is the
-  visual-only `heroScale` slider (Feel & debug); the hitbox stays `PLAYER_R`.
-- **Regions:** all 12 keep their themes and are painted in this style (`art/<region-slug>/`: sky, prop,
-  every enemy, mini-boss and boss). Each region's `pal.grass`/`grass2`/`hill`/`sky1` were sampled from its
-  sky so the backdrop meets the ground without a seam; resample them if a sky is replaced.
-  Pink or purple subjects were cut out from a green (`00ff00`) background instead of magenta.
-  Coins, gates, hazards and bullets are still drawn in code (with ink outlines).
+Cinematic painterly mobile key art, matched to the owner's in-game sample (dark moody frames, warm haze, neon
+accents, wet asphalt, roadside ruins, embers). No comic ink outlines. HUD and menus are dark glass panels with
+neon edges (cyan `#2ad8ff`, magenta `#ff2bb0`, gold coins) in a bold italic system font.
+- **Hero:** the owner supplied and approved their own character art. `art/hero/run.webp` is the runner cut from
+  their in-game sample (background removed with `cutout.py --ai`), `portrait.webp` the HUD face. Use only the
+  owner's art for the hero: **don't draw or generate hero art yourself**. Keep every other character, name and
+  asset original.
+- The hero is one running pose, so it gets procedural motion: a footfall bounce and squash (`run` in `sprite()`),
+  dust puffs, a slight lean into steering and no sideways sway. Shots and the muzzle flash leave the launcher
+  (`muzzle` on the `player` entry). The current gun tier is carried on her (`mounts`: across her back, then hips;
+  `holsters` for pistol and SMG), one more per dual level. A run-cycle strip from the owner would replace the
+  bounce automatically; hero frames without the launcher would let her hold each tier's gun instead.
+  On-screen size is the visual-only `heroSize` slider (Feel & debug); the hitbox stays `PLAYER_R`.
+- **Regions:** each region has a sky, a road texture, a verge tile, three facades, props, every enemy, its
+  mini-boss and boss in `art/<region-slug>/`, plus a `look` entry in `regions.js` (below).
+- Pickups (`art/pickups/`) and the 8 gun tiers (`art/guns/`) are shared by every region.
+
+### Renderer pieces that use art
+- **Ground:** `road:<Region>` spans the road plus a small shoulder (`±(ROAD + 0.45)`) and tiles vertically;
+  `verge:<Region>` tiles out to both sides. `groundTex()` bakes them into one mipmapped strip per region and
+  `drawGround()` samples it per screen row; rows switch region exactly at the region border. A region without
+  both textures falls back to the flat shaded road.
+- **Facades:** `facade:<Region>:1..N` are building fronts painted face-on. `addFacades()` stands them as angled
+  walls beside the road (far end on the verge line, near end further out) and slices them so they depth-sort.
+- **`look`** (per region, optional): `props` (prop types along the road, repeat to weight), `haze`/`hazeA`
+  (horizon haze), `glow` (light down the road), `embers` (particle colour), `dust` (footfall dust), `shade`
+  (vignette), `grade` (multiply tint), `facadeX`/`facadeH`/`facadeAng` (facade distance, height, angle).
+  Regions without `look` keep the old prop placement and no atmosphere.
 
 ### Sprite keys
 `SPRITES` in `js/art.js` maps key → image. It is data only: `sw.js` imports it, so every file it
-lists (plus `FONT_FILES`) is cached for offline play automatically. Keys:
-- `'player'`, `'player:idle'` (optional, used while the road is stopped)
+lists is cached for offline play automatically (a missing file makes the offline install fail). Keys:
+- `'player'` (with `anchor`, `muzzle`, `mounts`, `holsters`, see the comment in `art.js`), `'player:idle'` (optional)
 - an enemy's display name or its key (`'Ice Imp'` or `'grunt'`). The name is tried first, because two regions share the key `imp`.
 - `'boss:<Boss name>'` for mini-bosses and bosses
 - `'barrel:<reward>'` (weapon / coins / explode / heal / shield), falling back to `'barrel'`
-- `'gun:<Weapon name>'`, falling back to `'gun'`: the extra guns drawn on the hero when dual-wielding, placed at the `mounts` listed on the `player` entry (one per dual level)
-- `'hud:portrait'`: square face shot in the HUD next to the HP bar
-- `'prop:<prop type>'` (tree, cactus, pine, …): roadside props
-- `'sky:<Region name>'`: a painted backdrop. Its bottom edge sits on the horizon; `pal.sky1` fills above it. Match `pal.grass`/`grass2` to its bottom band so there's no seam.
+- `'gun:<Weapon name>'`: side view, muzzle right, with `len` (real length, person = 1.3) and `grip`. Used on the
+  hero, the HUD gun panel and above weapon crates
+- `'coin'`, `'wall'` / `'wall:<Region>'` (barrier block repeated across `wall` hazards), `'hud:portrait'`
+- `'prop:<prop type>'`: roadside props (height from `PROP_H` in `render.js`, default 2)
+- `'sky:<Region name>'`, `'road:<Region name>'`, `'verge:<Region name>'`, `'facade:<Region name>:N'`
 
 A value is a URL, or `{ src, frames, fps }` for a horizontal strip of equal-width frames (the
 hero's frames advance with distance run). Images are drawn bottom-centred at the entity's
 height. Single-frame sprites get a small bob, a ground shadow and a white hit flash. Any key
-without an image falls back to the shape art. Coins, gates and hazards are still drawn in code.
+without an image falls back to the shape art.
 
-### Producing sprites
-Generate or paint art on a flat magenta `#FF00FF` background, then:
+### Producing art
+Generate on a flat magenta `#FF00FF` background (pure green `#00FF00` for pink or purple subjects), then:
 ```
-python tools/cutout.py in.png art/<region>/<name>.webp --height 360
-python tools/cutout.py sheet.png out.webp --split a,b,c          # one sheet → several sprites
-python tools/cutout.py sky.png sky.webp --backdrop --width 1120   # opaque backdrop
+python tools/cutout.py in.png art/<region>/<name>.webp --height 520 --ai      # characters, props, facades, pickups
+python tools/cutout.py sky.png art/<region>/sky.webp --backdrop --crop-bottom 0.9 --width 1400
+python tools/texture.py road.png art/<region>/road.webp --size 480x854 --axes y
+python tools/texture.py verge.png art/<region>/verge.webp --size 512x512 --axes xy
 ```
-It removes the background (including enclosed pockets), cleans magenta edge spill, trims to the
-feet and saves WebP. It needs Pillow (`pip install pillow`).
+- `--ai` cuts out with a segmentation model (rembg birefnet) intersected with a colour key; it handles glows,
+  smoke and background-coloured pockets. Install with `python -m pip install "rembg[cpu]" numpy` (on Windows
+  also the MSVC runtime). Without `--ai` the cutout is a flood fill from the border, which suits foliage-heavy
+  facades that `--ai` sometimes eats.
+- Sizes used: regular enemy 520 px tall, big 560, mini-boss 680, boss 720, tall prop 640, low prop 360,
+  facades 1100 wide, pickups 300 tall, guns 560 wide.
+- Characters come out painterly when generated from a text description plus style references (the owner's
+  sample and a finished enemy). Using an old outlined sprite as the reference brings the outlines back.
+- Textures must be strictly top-down with no perspective; `texture.py` crossfades the edges so they tile.
 
 ### Hero art spec (for the owner)
-- Seen **from behind** (the camera follows the runner), on a transparent PNG/WebP.
-- Feet touching the bottom edge, no padding; about **256–512 px tall**.
+- Seen **from behind** (the camera follows the runner), on a transparent PNG/WebP, feet on the bottom edge.
 - Optional run cycle: one horizontal strip of equal-width frames (6–8 is plenty), e.g.
-  `player: { src: 'art/hero/run.webp', frames: 8, fps: 12 }`.
-- Optional `'player:idle'`, plus `'gun:<Weapon name>'` sprites if the guns should be drawn separately.
+  `player: { src: 'art/hero/run.webp', frames: 8, fps: 12, anchor: 0.6 }`.
+- Optional frames without the launcher, so the current tier's gun can be drawn in her hands.
 
 ---
 
@@ -350,3 +371,8 @@ feet and saves WebP. It needs Pillow (`pip install pillow`).
 - Possible additions: a coin-magnet upgrade, a pause-menu summary of carried power.
 - Sound is synthesized and has only been level-checked by rendering offline; it needs an ears-on pass on real phones. Any sound can be swapped for a file via `SOUNDS`.
 - Hosting for phone install isn't set up yet (any static HTTPS host works; no server code needed).
+- The cinematic renderer (textured ground, facades, haze, vignette, grade) has only been timed in a software-rendered
+  headless browser. Check frame rate on a real phone; the cheapest levers are fewer facade slices, dropping the
+  `grade` multiply, or a lower `dpr` cap.
+- The hero is one pose; a run-cycle strip and launcher-free frames from the owner would add leg animation and let
+  her hold each gun tier (§8 hero art spec).
