@@ -37,14 +37,17 @@ once while online and use **Add to Home Screen**. After that it plays with no co
 
 `index.html` · `js/config.js` (tunables) · `js/regions.js` (region content) · `js/engine.js`
 (simulation) · `js/art.js` (sprite manifest) · `js/audio.js` (sound + music) · `js/render.js` (drawing) · `js/bot.js` (bot + sim) ·
-`js/ui.js` (menus, saves, input, loop) · `sw.js` (offline cache) · `art/`, `fonts/` (skin assets) ·
-`tools/balance-console.js` (calibration helpers) · `tools/cutout.py` (sprite cut-out).
+`js/ui.js` (menus, saves, input, loop) · `sw.js` (offline cache) · `art/` (skin assets) ·
+`tools/balance-console.js` (calibration helpers) · `tools/cutout.py`, `tools/texture.py` (art processing).
 
 ## Art
 
-Hand-painted graffiti-punk style across all 12 regions: painted skies, props, enemies and
-bosses, plus the owner's hero art in `art/hero/`. Every image is listed in `js/art.js`
-(and cached for offline play). The sprite keys and art specs are in AGENTS.md §8.
+Cinematic painterly style matched to the owner's in-game sample: each region has a painted sky,
+textured road and verge, roadside buildings, props, enemies and bosses, with haze, embers and a
+colour grade on top. The hero is the owner's art (`art/hero/`), the 8 gun tiers are in `art/guns/`
+and the pickups in `art/pickups/`. The HUD and menus use dark glass panels with neon edges.
+Every image is listed in `js/art.js` (and cached for offline play). The sprite keys and art specs
+are in AGENTS.md §8.
 
 ## Sound
 

@@ -1,8 +1,8 @@
 // Offline support. Network first (so you always get the newest build when online),
 // falling back to the cached copy when there is no connection (plane mode).
-// js/art.js is plain data (SPRITES, ART_FILES), so the image and font list lives in one place.
+// js/art.js is plain data (SPRITES, ART_FILES), so the image list lives in one place.
 importScripts('js/art.js');
-const VERSION = 'gunrunner-v2.5';
+const VERSION = 'gunrunner-v2.6';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './js/config.js', './js/regions.js', './js/engine.js', './js/art.js', './js/audio.js', './js/render.js', './js/bot.js', './js/ui.js',

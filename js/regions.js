@@ -27,6 +27,7 @@ const REGIONS = [
       { k: 'roller', n: 'Rolling log', w: 1, c: '#7a4a22', st: 'log', v: 7 }
     ],
     amb: {},
+    look: { props: ['tree', 'haybales', 'tree'], haze: '#e8a078', hazeA: 0.6, glow: '#ff9a4a', embers: '#ffb050', dust: '#b8a084', shade: 0.7, grade: '#d8c0c8', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Big Gruff', s: 'human', c: '#9b2c2c', h: 3, r: 1, hp: 35, atk: [['slam', 5], ['fan', 3, { n: 3 }]] },
     boss: { n: 'Warlord Gor', s: 'human', c: '#6d1c1c', a: '#e8e2d0', h: 3.6, r: 1.2, hp: 100, feat: ['horns'],
       atk: [['fan', 2.6, { n: 5 }], ['summon', 8, { k: 'grunt', n: 5 }], ['charge', 9]], p2: { add: [['slam', 6]] } }
@@ -45,6 +46,7 @@ const REGIONS = [
       { k: 'pool', n: 'Quicksand', w: 1.2, c: 'rgba(150,110,60,.75)', fx: 'slow' }
     ],
     amb: {},
+    look: { props: ['cactus', 'rocks', 'cactus'], haze: '#c87a56', hazeA: 0.65, glow: '#ff9040', embers: '#ffc070', dust: '#c89a6a', shade: 0.7, grade: '#e0c4bc', facadeX: 4.6, facadeH: 4.0 },
     mini: { n: 'Bandit Chief', s: 'human', c: '#7a3a1a', a: '#2a1a0a', h: 3, r: 1, hp: 40, atk: [['burst', 3, { n: 6 }], ['summon', 7, { k: 'bandit', n: 3 }]] },
     boss: { n: 'Sand Wyrm', s: 'worm', c: '#c28a52', a: '#6a3a1a', h: 4.2, r: 1.3, hp: 110,
       atk: [['bombs', 4, { n: 5 }], ['slam', 5], ['fan', 3, { n: 7 }]], p2: { add: [['summon', 7, { k: 'coyote', n: 5 }]] } }
@@ -63,6 +65,7 @@ const REGIONS = [
       { k: 'spikes', n: 'Ice spikes', w: 1, c: '#bfe6ff', style: 'crystal' }
     ],
     amb: { rain: { n: 'Falling icicles', every: 3.2, c: '#bfe6ff' } },
+    look: { props: ['pine', 'iceblock', 'pine'], haze: '#6a80aa', hazeA: 0.6, glow: '#ffb27a', embers: '#e8f4ff', dust: '#dfe8f2', shade: 0.7, grade: '#c8d2e6', facadeX: 4.6, facadeH: 4.0 },
     mini: { n: 'Alpha Yeti', s: 'beast', c: '#e8eef5', a: '#4a6a8a', h: 3, r: 1.2, hp: 45, atk: [['charge', 6], ['slam', 4.5]] },
     boss: { n: 'Frost Colossus', s: 'mech', c: '#7fb8e8', a: '#e8f8ff', h: 4.2, r: 1.3, hp: 120, feat: ['spikes'],
       atk: [['slam', 4], ['rain', 6, { n: 10 }], ['fan', 3, { n: 6 }]], p2: { add: [['laser', 6]] } }
@@ -82,6 +85,7 @@ const REGIONS = [
       { k: 'spikes', n: 'Thorn bramble', w: 1, c: '#4a3a22', style: 'thorn' }
     ],
     amb: {},
+    look: { props: ['reed', 'shroom', 'reed'], haze: '#5e6240', hazeA: 0.62, glow: '#c8ec5a', embers: '#c8f060', dust: '#7a7050', shade: 0.65, grade: '#dce4c4', facadeX: 4.6, facadeH: 4.0 },
     mini: { n: 'Bog Hulk', s: 'blob', c: '#5a7a3a', a: '#c8e06a', h: 3, r: 1.2, hp: 50, atk: [['summon', 6, { k: 'sporeling', n: 6 }], ['bombs', 4, { n: 4 }]] },
     boss: { n: 'Mother Spore', s: 'blob', c: '#9ac83a', a: '#6a2a7a', h: 4.4, r: 1.5, hp: 130, feat: ['eyes3'],
       atk: [['summon', 6, { k: 'pod', n: 3 }], ['bombs', 3.5, { n: 6 }], ['shield', 10], ['fan', 3, { n: 5 }]], p2: { add: [['rain', 6, { n: 10 }]] } }
@@ -99,6 +103,7 @@ const REGIONS = [
       { k: 'geyser', n: 'Fire geyser', w: 1.6, c: '#ff8a1a' }
     ],
     amb: { rain: { n: 'Meteors', every: 2.6, c: '#ff7a1a' } },
+    look: { props: ['embertree', 'rock', 'rock', 'embertree', 'rock'], haze: '#c8503a', hazeA: 0.45, glow: '#ff6a1a', embers: '#ff8a2a', dust: '#4a3a34', shade: 0.75, grade: '#e0b8b0', facadeX: 4.6, facadeH: 4.2 },
     mini: { n: 'Cinder Golem', s: 'mech', c: '#3a2a2a', a: '#ff8a2a', h: 3.2, r: 1.1, hp: 55, atk: [['slam', 4], ['fan', 2.8, { n: 5 }]] },
     boss: { n: 'Inferno Titan', s: 'human', c: '#5a1a0a', a: '#ffb02e', h: 4.4, r: 1.3, hp: 140, feat: ['horns', 'glow'],
       atk: [['rain', 5, { n: 12 }], ['laser', 5], ['slam', 4], ['summon', 8, { k: 'imp', n: 5 }]], p2: { cdMul: 0.7 } }
@@ -117,6 +122,7 @@ const REGIONS = [
       { k: 'roller', n: 'Runaway car', w: 1, c: '#ff2bd6', st: 'car', v: 11 }
     ],
     amb: {},
+    look: { props: ['lamp', 'vending', 'lamp', 'lamp'], haze: '#7a3aa8', hazeA: 0.45, glow: '#ff2bd6', embers: '#2bf0ff', dust: '#3a3550', shade: 0.72, grade: '#c8c0e8', facadeX: 4.6, facadeH: 4.2 },
     mini: { n: 'Riot Captain', s: 'human', c: '#1a3a98', a: '#ffd23a', h: 3.2, r: 1.1, hp: 60, feat: ['shield'], atk: [['burst', 3, { n: 8 }], ['shield', 8]] },
     boss: { n: 'Mech Enforcer', s: 'mech', c: '#3a3a5a', a: '#2bf0ff', h: 4.4, r: 1.4, hp: 150,
       atk: [['burst', 2.6, { n: 10 }], ['laser', 5], ['summon', 8, { k: 'drone', n: 4 }], ['charge', 9]], p2: { add: [['rain', 6, { n: 10 }]], cdMul: 0.8 } }
@@ -135,6 +141,7 @@ const REGIONS = [
       { k: 'spikes', n: 'Bone pile', w: 1, c: '#e8e2d0', style: 'bone' }
     ],
     amb: { fog: 42 },
+    look: { props: ['gnarltree', 'grave', 'grave', 'gnarltree', 'grave'], haze: '#3e5a64', hazeA: 0.35, glow: '#5affc8', embers: '#9affd8', dust: '#3a3c36', shade: 0.8, grade: '#a8bcc4', facadeX: 4.6, facadeH: 4.4 },
     mini: { n: 'Headless Rider', s: 'beast', c: '#2a2a2a', a: '#ff7a1a', h: 3, r: 1.1, hp: 65, atk: [['charge', 5], ['fan', 3, { n: 5 }]] },
     boss: { n: 'Hollow King', s: 'human', c: '#2a2236', a: '#ffd23a', h: 4.4, r: 1.3, hp: 160, feat: ['crown'],
       atk: [['shield', 9], ['summon', 6, { k: 'ghoul', n: 5 }], ['fan', 2.6, { n: 7 }], ['laser', 6]], p2: { add: [['bombs', 4, { n: 6 }]] } }
@@ -154,6 +161,7 @@ const REGIONS = [
       { k: 'spikes', n: 'Shard field', w: 1, c: '#bfa6ff', style: 'crystal' }
     ],
     amb: { rain: { n: 'Stalactites', every: 3, c: '#bfa6ff' } },
+    look: { props: ['crystal', 'crystal'], haze: '#4a3c8c', hazeA: 0.45, glow: '#6fd0ff', embers: '#9be8ff', dust: '#5a5078', shade: 0.78, grade: '#bcb4e4', facadeX: 4.6, facadeH: 4.0 },
     mini: { n: 'Geode Brute', s: 'blob', c: '#5a4a6a', a: '#9be8ff', h: 3, r: 1.2, hp: 70, feat: ['spikes'], atk: [['slam', 4], ['summon', 7, { k: 'shard', n: 6 }]] },
     boss: { n: 'Prism Queen', s: 'orb', c: '#d27bff', a: '#9be8ff', h: 4.4, r: 1.4, hp: 170, feat: ['crown'],
       atk: [['laser', 3.5], ['fan', 2.4, { n: 9 }], ['shield', 10], ['rain', 6, { n: 12 }]], p2: { cdMul: 0.7, add: [['laser', 4]] } }
@@ -172,6 +180,7 @@ const REGIONS = [
       { k: 'mine', n: 'Sea mine', w: 1.5, c: '#3a3a3a' }
     ],
     amb: { wind: { force: 2.4 } },
+    look: { props: ['palm', 'palm'], haze: '#6a6c6a', hazeA: 0.4, glow: '#ffb060', embers: '#d8e6ee', dust: '#a09478', shade: 0.72, grade: '#d4d0d4', facadeX: 4.6, facadeH: 3.6 },
     mini: { n: 'Raider Captain', s: 'human', c: '#1a3a5a', a: '#ffd23a', h: 3.2, r: 1.1, hp: 80, feat: ['crown'], atk: [['burst', 3, { n: 8 }], ['summon', 6, { k: 'raider', n: 5 }]] },
     boss: { n: 'Kraken', s: 'crawler', c: '#7a2a5a', a: '#ffb0d0', h: 3.8, r: 1.6, hp: 190, feat: ['eyes3'],
       atk: [['slam', 3.5], ['summon', 7, { k: 'gull', n: 6 }], ['bombs', 4, { n: 6 }], ['fan', 3, { n: 7 }]], p2: { cdMul: 0.75, add: [['laser', 5]] } }
@@ -190,6 +199,7 @@ const REGIONS = [
       { k: 'turret', n: 'Scrap turret', w: 1.3, c: '#7a6a4a' }
     ],
     amb: {},
+    look: { props: ['junk', 'junk'], haze: '#c07a40', hazeA: 0.5, glow: '#ff9a3a', embers: '#ffb04a', dust: '#9a7450', shade: 0.72, grade: '#e0c8b8', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Crusher', s: 'mech', c: '#7a7a7a', a: '#ff3a3a', h: 3.4, r: 1.2, hp: 90, atk: [['charge', 5], ['slam', 4]] },
     boss: { n: 'Junk Juggernaut', s: 'mech', c: '#5a4a3a', a: '#f2b51b', h: 4.6, r: 1.5, hp: 210, feat: ['spikes'],
       atk: [['charge', 7], ['bombs', 3.5, { n: 7 }], ['burst', 2.6, { n: 10 }], ['summon', 8, { k: 'saw', n: 5 }]], p2: { cdMul: 0.7 } }
@@ -208,6 +218,7 @@ const REGIONS = [
       { k: 'wall', n: 'Bulkhead', w: 1.4, c: '#8a9aaa' }
     ],
     amb: { wind: { force: 2 }, rain: { n: 'Bombardment', every: 3.4, c: '#ff5a3a' } },
+    look: { props: ['pylon', 'crates', 'pylon'], haze: '#e8c49a', hazeA: 0.5, glow: '#ffc860', embers: '#ffd27a', dust: '#9aa6b6', shade: 0.65, grade: '#d8d4e0', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Sky Marshal', s: 'human', c: '#2a4a8a', a: '#ffcc33', h: 3.2, r: 1.1, hp: 100, feat: ['crown'], atk: [['burst', 2.6, { n: 8 }], ['laser', 5]] },
     boss: { n: 'Admiral Vex', s: 'mech', c: '#3a4a6a', a: '#ffcc33', h: 4.6, r: 1.5, hp: 230, feat: ['crown'],
       atk: [['rain', 4.5, { n: 12 }], ['laser', 4], ['burst', 2.4, { n: 12 }], ['summon', 8, { k: 'trooper', n: 4 }], ['shield', 12]], p2: { cdMul: 0.7 } }
@@ -227,6 +238,7 @@ const REGIONS = [
       { k: 'geyser', n: 'Void flare', w: 1, c: '#d27bff' }
     ],
     amb: { fog: 50, rain: { n: 'Void meteors', every: 2.8, c: '#b04bff' } },
+    look: { props: ['spire'], haze: '#8a5ad0', hazeA: 0.55, glow: '#c070ff', embers: '#d27bff', dust: '#6a5a8a', shade: 0.72, grade: '#e0d4f0', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Herald', s: 'orb', c: '#5a2a8a', a: '#ff4bd8', h: 3.4, r: 1.2, hp: 110, atk: [['laser', 3.5], ['fan', 2.6, { n: 8 }]] },
     boss: { n: 'The Devourer', s: 'worm', c: '#2a0f3d', a: '#ff4bd8', h: 5, r: 1.6, hp: 260, feat: ['eyes3', 'glow'],
       atk: [['fan', 2.4, { n: 9 }], ['laser', 4], ['slam', 4], ['bombs', 4, { n: 7 }], ['summon', 8, { k: 'shade', n: 6 }], ['shield', 12]],
