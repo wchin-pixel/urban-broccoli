@@ -33,7 +33,7 @@ const REGIONS = [
   },
   {
     name: 'Dust Canyon', hordeMul: 1.7, sky: 'dunes', prop: 'cactus',
-    pal: { sky1: '#f2a65a', sky2: '#fde2b8', hill: '#d98b4a', grass: '#e0b170', grass2: '#d6a562', road: '#c99a66', road2: '#bf8f5c', curbA: '#8a4b2a', curbB: '#f1d9b0', prop: '#4f8a3a', prop2: '#9a6a3a' },
+    pal: { sky1: '#91ceed', sky2: '#fde2b8', hill: '#cdad93', grass: '#ddab67', grass2: '#cd9f5f', road: '#c99a66', road2: '#bf8f5c', curbA: '#8a4b2a', curbB: '#f1d9b0', prop: '#4f8a3a', prop2: '#9a6a3a' },
     enemies: {
       bandit: { n: 'Bandit', b: 'shoot', s: 'human', c: '#a0522d', a: '#3a2a1a', hp: 1.3, si: 1.8, hold: 15, ns: 4, w: 3, co: 2 },
       coyote: { n: 'Coyote', b: 'run', s: 'beast', c: '#c08a4a', hp: 0.8, sp: 1.2, r: 0.36, h: 1, w: 3 },
@@ -51,7 +51,7 @@ const REGIONS = [
   },
   {
     name: 'Frozen Pass', hordeMul: 1.8, sky: 'peaks', prop: 'pine',
-    pal: { sky1: '#8fb8de', sky2: '#e8f3ff', hill: '#c9dcef', grass: '#eef5fb', grass2: '#e2edf7', road: '#b8c4d0', road2: '#adb9c6', curbA: '#4a7fc1', curbB: '#ffffff', prop: '#2e5a4a', prop2: '#ffffff' },
+    pal: { sky1: '#98c2e2', sky2: '#e8f3ff', hill: '#bccfdc', grass: '#ebf3fb', grass2: '#dae1e9', road: '#b8c4d0', road2: '#adb9c6', curbA: '#4a7fc1', curbB: '#ffffff', prop: '#2e5a4a', prop2: '#ffffff' },
     enemies: {
       imp: { n: 'Ice Imp', b: 'zig', s: 'human', c: '#5fc8ff', a: '#e8f8ff', hp: 0.9, r: 0.3, h: 1.1, w: 3 },
       yeti: { n: 'Yeti', b: 'walk', s: 'beast', c: '#f2f6fa', a: '#6a8aa8', hp: 5, sp: 0.6, r: 0.6, h: 1.8, d: 2, co: 4, w: 1 },
@@ -69,7 +69,7 @@ const REGIONS = [
   },
   {
     name: 'Toxic Swamp', hordeMul: 1, sky: 'trees', prop: 'reed',
-    pal: { sky1: '#5c6b3a', sky2: '#b6c48a', hill: '#3e5a2b', grass: '#4e6a32', grass2: '#47612d', road: '#6f6a4f', road2: '#666148', curbA: '#9bdc3c', curbB: '#2f3a22', prop: '#6a7a3a', prop2: '#3a4a22' },
+    pal: { sky1: '#8e8d43', sky2: '#b6c48a', hill: '#8d935b', grass: '#546227', grass2: '#4e5b24', road: '#6f6a4f', road2: '#666148', curbA: '#9bdc3c', curbB: '#2f3a22', prop: '#6a7a3a', prop2: '#3a4a22' },
     enemies: {
       zombie: { n: 'Bog Zombie', b: 'walk', s: 'human', c: '#6f8f4a', a: '#2a3a1a', hp: 2, sp: 0.7, w: 4 },
       pod: { n: 'Spore Pod', b: 'walk', s: 'blob', c: '#b6d84a', a: '#5a2a6a', hp: 2.5, sp: 0.5, r: 0.5, h: 1.2, w: 1.5, co: 2, sk: 'sporeling', sn: 3 },
@@ -88,7 +88,7 @@ const REGIONS = [
   },
   {
     name: 'Volcano', hordeMul: 6.4, sky: 'peaks', hpMul: 0.9, prop: 'rock', glow: true,
-    pal: { sky1: '#3a1414', sky2: '#c2532a', hill: '#2b1a1a', grass: '#3b2a26', grass2: '#33231f', road: '#5a4a45', road2: '#51423e', curbA: '#ff6a1a', curbB: '#2a1a18', prop: '#1e1412', prop2: '#ff6a1a' },
+    pal: { sky1: '#2d1a16', sky2: '#c2532a', hill: '#2d1e1a', grass: '#34241d', grass2: '#30211a', road: '#5a4a45', road2: '#51423e', curbA: '#ff6a1a', curbB: '#2a1a18', prop: '#1e1412', prop2: '#ff6a1a' },
     enemies: {
       imp: { n: 'Magma Imp', b: 'boom', s: 'human', c: '#ff7a2a', a: '#ffd04a', hp: 1, r: 0.3, h: 1.1, w: 3 },
       hound: { n: 'Ember Hound', b: 'run', s: 'beast', c: '#c83a1a', a: '#ffb02e', hp: 1.2, sp: 1.3, r: 0.38, h: 1, w: 3 },
@@ -105,7 +105,7 @@ const REGIONS = [
   },
   {
     name: 'Neon City', hordeMul: 1.6, sky: 'city', hpMul: 1.3, prop: 'lamp', stars: true,
-    pal: { sky1: '#140b2e', sky2: '#4b1f6b', hill: '#24124a', grass: '#1d1b2e', grass2: '#191728', road: '#2c2a3d', road2: '#272536', curbA: '#ff2bd6', curbB: '#2bf0ff', prop: '#3a3a5a', prop2: '#2bf0ff' },
+    pal: { sky1: '#211b53', sky2: '#4b1f6b', hill: '#545799', grass: '#1b172d', grass2: '#191529', road: '#2c2a3d', road2: '#272536', curbA: '#ff2bd6', curbB: '#2bf0ff', prop: '#3a3a5a', prop2: '#2bf0ff' },
     enemies: {
       thug: { n: 'Street Thug', b: 'walk', s: 'human', c: '#a84aff', a: '#1a1a2a', hp: 1.5, w: 4 },
       drone: { n: 'Drone', b: 'shoot', s: 'orb', c: '#2bf0ff', a: '#ff2bd6', hp: 1, si: 1.5, hold: 13, ns: 5, fly: true, r: 0.35, w: 2.2, co: 2, pc: '#ff2bd6' },
@@ -123,7 +123,7 @@ const REGIONS = [
   },
   {
     name: 'Haunted Woods', hordeMul: 0.6, sky: 'trees', hpMul: 1.25, prop: 'grave',
-    pal: { sky1: '#1d2433', sky2: '#5d6b7d', hill: '#1b2420', grass: '#2b3a2c', grass2: '#263427', road: '#4a4640', road2: '#423e39', curbA: '#6b5a8a', curbB: '#a9a39a', prop: '#8a8a8a', prop2: '#2a2a2a' },
+    pal: { sky1: '#11334a', sky2: '#5d6b7d', hill: '#446c7d', grass: '#2d453f', grass2: '#29403a', road: '#4a4640', road2: '#423e39', curbA: '#6b5a8a', curbB: '#a9a39a', prop: '#8a8a8a', prop2: '#2a2a2a' },
     enemies: {
       ghoul: { n: 'Ghoul', b: 'leap', s: 'human', c: '#8a9a7a', a: '#3a2a3a', hp: 2, w: 3 },
       wisp: { n: 'Wisp', b: 'zig', s: 'orb', c: '#bfffe8', a: '#3affb0', hp: 0.8, sp: 1.3, r: 0.3, fly: true, w: 3 },
@@ -141,7 +141,7 @@ const REGIONS = [
   },
   {
     name: 'Crystal Caverns', hordeMul: 0.75, sky: 'crystals', prop: 'crystal', stars: true,
-    pal: { sky1: '#120f24', sky2: '#3b2f6b', hill: '#2a2350', grass: '#2d2747', grass2: '#28223f', road: '#4a4566', road2: '#433e5d', curbA: '#9be8ff', curbB: '#d27bff', prop: '#9be8ff', prop2: '#d27bff' },
+    pal: { sky1: '#050514', sky2: '#3b2f6b', hill: '#566c9c', grass: '#292443', grass2: '#26213e', road: '#4a4566', road2: '#433e5d', curbA: '#9be8ff', curbB: '#d27bff', prop: '#9be8ff', prop2: '#d27bff' },
     enemies: {
       crawler: { n: 'Crystal Crawler', b: 'walk', s: 'crawler', c: '#7a5ac8', a: '#9be8ff', hp: 3, sp: 0.8, r: 0.45, h: 0.9, ar: 1, co: 2, w: 2.5 },
       bat: { n: 'Shard Bat', b: 'zig', s: 'orb', c: '#d27bff', a: '#ffffff', hp: 0.9, sp: 1.6, r: 0.28, fly: true, w: 3 },
@@ -160,7 +160,7 @@ const REGIONS = [
   },
   {
     name: 'Storm Coast', hordeMul: 1, sky: 'sea', prop: 'palm',
-    pal: { sky1: '#3c4a5a', sky2: '#9fb2c2', hill: '#2f5a73', grass: '#c9b98f', grass2: '#bfae84', road: '#8d8a82', road2: '#838078', curbA: '#ffd23a', curbB: '#2f3a44', prop: '#3a6a3a', prop2: '#7a5a3a' },
+    pal: { sky1: '#3c4c57', sky2: '#9fb2c2', hill: '#5c6e6c', grass: '#c2b184', grass2: '#b4a47a', road: '#8d8a82', road2: '#838078', curbA: '#ffd23a', curbB: '#2f3a44', prop: '#3a6a3a', prop2: '#7a5a3a' },
     enemies: {
       raider: { n: 'Raider', b: 'walk', s: 'human', c: '#2a5a7a', a: '#e8e2d0', hp: 2, w: 4 },
       gull: { n: 'Storm Gull', b: 'run', s: 'orb', c: '#f2f2f2', a: '#ffb02e', hp: 0.6, sp: 1.5, r: 0.25, fly: true, w: 3 },
@@ -178,7 +178,7 @@ const REGIONS = [
   },
   {
     name: 'Scrapyard Wastes', hordeMul: 0.9, sky: 'peaks', hpMul: 0.75, prop: 'junk',
-    pal: { sky1: '#6b5b45', sky2: '#d9b98a', hill: '#5a4c3e', grass: '#7a6a55', grass2: '#71614d', road: '#5e5a55', road2: '#57534e', curbA: '#f2b51b', curbB: '#222222', prop: '#6a6a6a', prop2: '#a84a2a' },
+    pal: { sky1: '#dc8938', sky2: '#d9b98a', hill: '#ad8457', grass: '#7c6445', grass2: '#735d40', road: '#5e5a55', road2: '#57534e', curbA: '#f2b51b', curbB: '#222222', prop: '#6a6a6a', prop2: '#a84a2a' },
     enemies: {
       bot: { n: 'Scrap Bot', b: 'walk', s: 'mech', c: '#8a8a8a', a: '#f2b51b', hp: 3, sp: 0.8, r: 0.4, h: 1.5, ar: 1, co: 2, w: 3 },
       saw: { n: 'Saw Drone', b: 'run', s: 'orb', c: '#c8c8c8', a: '#ff3a3a', hp: 1, sp: 1.6, r: 0.3, fly: true, w: 3 },
@@ -196,7 +196,7 @@ const REGIONS = [
   },
   {
     name: 'Sky Fortress', hordeMul: 2, sky: 'clouds', hpMul: 0.9, prop: 'pylon',
-    pal: { sky1: '#2a6fd6', sky2: '#bfe3ff', hill: '#ffffff', grass: '#9fb3c8', grass2: '#93a7bc', road: '#6c7a8a', road2: '#647282', curbA: '#ffcc33', curbB: '#2b3440', prop: '#4a5a6a', prop2: '#ffcc33' },
+    pal: { sky1: '#1dbaf3', sky2: '#bfe3ff', hill: '#c6dde7', grass: '#96acc2', grass2: '#8b9fb4', road: '#6c7a8a', road2: '#647282', curbA: '#ffcc33', curbB: '#2b3440', prop: '#4a5a6a', prop2: '#ffcc33' },
     enemies: {
       trooper: { n: 'Sky Trooper', b: 'shoot', s: 'human', c: '#d8dde6', a: '#2a6fd6', hp: 2, si: 1.4, hold: 15, ns: 5, co: 2, w: 3 },
       jet: { n: 'Jetpacker', b: 'leap', s: 'human', c: '#ff9a2a', a: '#3a3a3a', hp: 1.8, sp: 1.2, w: 3 },
@@ -214,7 +214,7 @@ const REGIONS = [
   },
   {
     name: 'The Void', hordeMul: 1.4, sky: 'void', prop: 'spire', stars: true,
-    pal: { sky1: '#05030a', sky2: '#2a0f3d', hill: '#12071f', grass: '#0e0818', grass2: '#130b20', road: '#231a33', road2: '#1e162c', curbA: '#b04bff', curbB: '#120a1c', prop: '#2a1240', prop2: '#b04bff' },
+    pal: { sky1: '#100826', sky2: '#2a0f3d', hill: '#4e2c6b', grass: '#130b26', grass2: '#110a23', road: '#231a33', road2: '#1e162c', curbA: '#b04bff', curbB: '#120a1c', prop: '#2a1240', prop2: '#b04bff' },
     enemies: {
       spawn: { n: 'Void Spawn', b: 'walk', s: 'blob', c: '#3a1a5a', a: '#b04bff', hp: 3, sp: 0.8, r: 0.45, h: 1.2, co: 2, w: 2.5, sk: 'shade', sn: 2 },
       shade: { n: 'Shade', b: 'zig', s: 'human', c: '#1a1024', a: '#ff4bd8', hp: 1.2, sp: 1.6, r: 0.3, w: 3 },

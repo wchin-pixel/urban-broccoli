@@ -42,6 +42,6 @@ once while online and use **Add to Home Screen**. After that it plays with no co
 
 ## Art
 
-Hand-painted graffiti-punk style. Green Valley is fully painted; the other regions use inked
-shape art for now. To add your hero, drop a back-view transparent image in `art/` and set
-`player` in `js/art.js`. The spec is in AGENTS.md §8.
+Hand-painted graffiti-punk style across all 12 regions: painted skies, props, enemies and
+bosses, plus the owner's hero art in `art/hero/`. Every image is listed in `js/art.js`
+(and cached for offline play). The sprite keys and art specs are in AGENTS.md §8.

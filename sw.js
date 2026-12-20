@@ -2,7 +2,7 @@
 // falling back to the cached copy when there is no connection (plane mode).
 // js/art.js is plain data (SPRITES, ART_FILES), so the image and font list lives in one place.
 importScripts('js/art.js');
-const VERSION = 'gunrunner-v2.3';
+const VERSION = 'gunrunner-v2.4';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './js/config.js', './js/regions.js', './js/engine.js', './js/art.js', './js/render.js', './js/bot.js', './js/ui.js',

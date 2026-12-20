@@ -6,7 +6,8 @@
   python tools/cutout.py turnaround.jpg back.webp --crop 664,0,982,524 --bg b2b0bb --tol 24 --holes 8
 
 Background removal flood-fills from the image border, so background-coloured pixels inside the
-figure survive. Sprites are trimmed so the feet sit on the bottom edge (they're drawn bottom-centred).
+figure survive. Edge spill is cleaned for magenta (ff00ff) and green (00ff00) backgrounds; use green for
+pink or purple subjects. Sprites are trimmed so the feet sit on the bottom edge (they're drawn bottom-centred).
 --split cuts a horizontal sheet into one sprite per figure, left to right.
 Needs Pillow: python -m pip install --user pillow
 """
@@ -50,8 +51,12 @@ def remove_bg(im, bg, tol, holes):
             if any(0 <= x + dx < w and 0 <= y + dy < h and seen[(y + dy) * w + x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 d = ((r - bg[0]) ** 2 + (g - bg[1]) ** 2 + (b - bg[2]) ** 2) ** 0.5
                 k = max(0.0, min(1.0, (d - tol) / (tol * 1.5)))
-                spill = min(r, b) - g if bg == (255, 0, 255) else 0
-                if spill > 0: r -= spill // 2; b -= spill // 2
+                if bg == (255, 0, 255):
+                    spill = min(r, b) - g
+                    if spill > 0: r -= spill // 2; b -= spill // 2
+                elif bg == (0, 255, 0):
+                    spill = g - max(r, b)
+                    if spill > 0: g -= spill // 2
                 px[x, y] = (r, g, b, int(255 * (0.35 + 0.65 * k)))
     return im
 

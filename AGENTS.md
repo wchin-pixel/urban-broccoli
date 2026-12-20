@@ -252,8 +252,11 @@ plum `#241a2e`), spray-paint/tape/sticker HUD, paint-splat kill decals, marker a
   The hero is a single image, so it gets procedural motion (footstep bounce, sway, lean into steering).
   A run-cycle strip from the owner would replace that automatically. Its on-screen size is the
   visual-only `heroScale` slider (Feel & debug); the hitbox stays `PLAYER_R`.
-- **Regions:** keep all 12 themes and repaint each in this style. **Green Valley (region 1) is done**
-  and is the reference slice. The other 11 still use inked shape art.
+- **Regions:** all 12 keep their themes and are painted in this style (`art/<region-slug>/`: sky, prop,
+  every enemy, mini-boss and boss). Each region's `pal.grass`/`grass2`/`hill`/`sky1` were sampled from its
+  sky so the backdrop meets the ground without a seam; resample them if a sky is replaced.
+  Pink or purple subjects were cut out from a green (`00ff00`) background instead of magenta.
+  Coins, gates, hazards and bullets are still drawn in code (with ink outlines).
 
 ### Sprite keys
 `SPRITES` in `js/art.js` maps key → image. It is data only: `sw.js` imports it, so every file it
