@@ -36,7 +36,7 @@ once while online and use **Add to Home Screen**. After that it plays with no co
 ## Files
 
 `index.html` · `js/config.js` (tunables) · `js/regions.js` (region content) · `js/engine.js`
-(simulation) · `js/art.js` (sprite manifest) · `js/render.js` (drawing) · `js/bot.js` (bot + sim) ·
+(simulation) · `js/art.js` (sprite manifest) · `js/audio.js` (sound + music) · `js/render.js` (drawing) · `js/bot.js` (bot + sim) ·
 `js/ui.js` (menus, saves, input, loop) · `sw.js` (offline cache) · `art/`, `fonts/` (skin assets) ·
 `tools/balance-console.js` (calibration helpers) · `tools/cutout.py` (sprite cut-out).
 
@@ -45,3 +45,11 @@ once while online and use **Add to Home Screen**. After that it plays with no co
 Hand-painted graffiti-punk style across all 12 regions: painted skies, props, enemies and
 bosses, plus the owner's hero art in `art/hero/`. Every image is listed in `js/art.js`
 (and cached for offline play). The sprite keys and art specs are in AGENTS.md §8.
+
+## Sound
+
+All sound effects and a music track per region are synthesized in the browser, so there are no
+audio files and it works offline. Music builds up for hordes and bosses. **Sound** (main and
+pause menus) has music and effects volume, plus vibration on Android. Sound starts after the
+first tap. To use a real recording for any sound, list it in `SOUNDS` in `js/art.js`.
+Details: AGENTS.md §4 "Sound".

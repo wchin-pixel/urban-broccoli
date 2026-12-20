@@ -73,7 +73,8 @@ Then open http://localhost:8765/.
 | `js/config.js` | `DEFAULTS` (every tunable), `SCHEMA` (slider groups for the panel), `WEAPONS` (8 tiers), `GATES`, `UPGRADES` (permanent shop). |
 | `js/regions.js` | `REGIONS[12]`: palette, sky, props, enemy roster, hazards, ambient, mini-boss, boss, `hpMul`, `hordeMul`. Data only. |
 | `js/engine.js` | Simulation only, no drawing or DOM: run/region lifecycle, spawners, combat, coins, horde, bosses, enemies, hazards, `update(dt)`. |
-| `js/art.js` | `SPRITES` image manifest and `ART_FILES` (images + fonts). Data only; also imported by `sw.js` (§8). |
+| `js/art.js` | `SPRITES` image manifest, optional `SOUNDS` file overrides, and `ART_FILES` (everything to cache). Data only; also imported by `sw.js` (§8). |
+| `js/audio.js` | Synthesized sound effects, per-region music sequencer, Sound settings, haptics (§4 Sound). No files needed. |
 | `js/render.js` | Canvas drawing (pseudo-3D projection), sprite loading, inked fallback shape art, HUD. |
 | `art/`, `fonts/` | WebP sprites and backdrops per region; bundled Permanent Marker (Apache 2.0) and Black Ops One (OFL) fonts with their licences. |
 | `tools/cutout.py` | Turns magenta-background art into trimmed transparent WebP sprites (§8). |
@@ -85,7 +86,7 @@ Then open http://localhost:8765/.
 | `tools/balance-console.js` | Paste-into-DevTools helpers for the sim and horde calibration (§7). |
 
 **Script model:** classic `<script>` tags (not modules) sharing global scope, loaded in this
-order: config → regions → engine → art → render → bot → ui. Three globals hold all state:
+order: config → regions → engine → art → audio → render → bot → ui. Three globals hold all state:
 - `C`: live config (DEFAULTS merged with saved tuning).
 - `S`: persistent save.
 - `G`: the current run.
@@ -179,6 +180,31 @@ weaponCap(n)  = min(7, n + 1)      // highest gun tier that can appear in region
 - `localStorage['gunrunner.save.v2']` holds the save object (`v: 3`). `migrate()` converts v2 coins ×28.6.
 - `localStorage['gunrunner.config.v3']` holds the tuning. This key was bumped when the economy changed, because old tuning would break it. **Bump it again** if you change `DEFAULTS` in a way stored configs would break.
 - The Stats menu exports and imports a base64 save code.
+- `localStorage['gunrunner.audio.v1']` holds the Sound menu settings (`AudioCfg`: music, sfx, haptics).
+
+### Sound (`js/audio.js`)
+Every sound and all music are **synthesized live with Web Audio**: no audio files, nothing to
+download, nothing to license, and it works offline.
+- **Engine hooks:** `engine.js` calls the global `sfx(name, arg)` at game events (shot, hit, kill,
+ coin, gate, barrel rewards, hurt/dodge/shield, explosions, boss attacks, horde in/clear, …).
+ `sfx` does nothing before the audio context exists or while `Sim.on`, so the sim, the bot and
+ headless tests stay silent and unaffected. It also swallows errors, so sound can never break `update()`.
+ New events: add a function to the `SFX` table and call `sfx('name')` from the engine.
+- **Throttling:** `SFX_MIN` sets a minimum gap per sound so fast guns and hordes don't stack
+ into noise. `arg.x` pans the sound to one of 5 fixed stereo positions.
+- **Music:** a step sequencer. `SONGS[12]` (one per region: root, scale, bpm, chord progression,
+ drum kit, lead waveform, plus a seeded 2-bar melody) and `MENU_SONG`. `audioTick()`, called
+ every frame by `ui.js`, picks the intensity: 0 menu pads, 1 running, 2 horde or mini-boss
+ (busier hats and melody), 3 boss (faster, driven bass). Changes land on beat or bar
+ boundaries. Music ducks under the pause menu; boss stingers play on entering a boss phase.
+- **Mobile:** the context is created on the first tap or key (browsers require a gesture).
+ iOS: `navigator.audioSession.type = 'playback'` lets it play with the silent switch on (iOS 17+);
+ older iOS respects the switch. Audio suspends when the app is hidden. Android: haptics via
+ `navigator.vibrate` (the `HAPTIC` map); iOS Safari has no vibration API.
+- **Real sound files:** `SOUNDS` in `js/art.js` maps a sound name → file URL. A listed file
+ replaces the synthesized version and is cached offline with the art.
+- **Gotcha:** every envelope gain starts at 0. A gain node defaults to 1, and at some start
+ times the source runs one sample before its envelope begins, which gave random loud clicks.
 
 ---
 
@@ -321,5 +347,6 @@ feet and saves WebP. It needs Pillow (`pip install pillow`).
 - **No human playtest yet** of the v3 balance. The 7–9 h and 68% figures are the bot's. A human session (Stats menu shows play time) would validate both.
 - Gate damage and fire-rate bonuses are **additive**, so each new gate matters less late in a long run. Consider multiplicative gates if long runs feel flat.
 - Volcano `hordeMul` 6.4 (see §5).
-- Possible additions: a coin-magnet upgrade, an audio and haptics pass, sprite art via `SPRITES`, a pause-menu summary of carried power.
+- Possible additions: a coin-magnet upgrade, a pause-menu summary of carried power.
+- Sound is synthesized and has only been level-checked by rendering offline; it needs an ears-on pass on real phones. Any sound can be swapped for a file via `SOUNDS`.
 - Hosting for phone install isn't set up yet (any static HTTPS host works; no server code needed).
