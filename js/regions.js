@@ -155,6 +155,7 @@ const REGIONS = [
       { k: 'spikes', n: 'Shard field', w: 1, c: '#bfa6ff', style: 'crystal' }
     ],
     amb: { rain: { n: 'Stalactites', every: 3, c: '#bfa6ff' } },
+    look: { props: ['crystal', 'crystal'], haze: '#4a3c8c', hazeA: 0.45, glow: '#6fd0ff', embers: '#9be8ff', dust: '#5a5078', shade: 0.78, grade: '#bcb4e4', facadeX: 4.6, facadeH: 4.0 },
     mini: { n: 'Geode Brute', s: 'blob', c: '#5a4a6a', a: '#9be8ff', h: 3, r: 1.2, hp: 70, feat: ['spikes'], atk: [['slam', 4], ['summon', 7, { k: 'shard', n: 6 }]] },
     boss: { n: 'Prism Queen', s: 'orb', c: '#d27bff', a: '#9be8ff', h: 4.4, r: 1.4, hp: 170, feat: ['crown'],
       atk: [['laser', 3.5], ['fan', 2.4, { n: 9 }], ['shield', 10], ['rain', 6, { n: 12 }]], p2: { cdMul: 0.7, add: [['laser', 4]] } }
@@ -173,6 +174,7 @@ const REGIONS = [
       { k: 'mine', n: 'Sea mine', w: 1.5, c: '#3a3a3a' }
     ],
     amb: { wind: { force: 2.4 } },
+    look: { props: ['palm', 'palm'], haze: '#6a6c6a', hazeA: 0.4, glow: '#ffb060', embers: '#d8e6ee', dust: '#a09478', shade: 0.72, grade: '#d4d0d4', facadeX: 4.6, facadeH: 3.6 },
     mini: { n: 'Raider Captain', s: 'human', c: '#1a3a5a', a: '#ffd23a', h: 3.2, r: 1.1, hp: 80, feat: ['crown'], atk: [['burst', 3, { n: 8 }], ['summon', 6, { k: 'raider', n: 5 }]] },
     boss: { n: 'Kraken', s: 'crawler', c: '#7a2a5a', a: '#ffb0d0', h: 3.8, r: 1.6, hp: 190, feat: ['eyes3'],
       atk: [['slam', 3.5], ['summon', 7, { k: 'gull', n: 6 }], ['bombs', 4, { n: 6 }], ['fan', 3, { n: 7 }]], p2: { cdMul: 0.75, add: [['laser', 5]] } }
@@ -191,6 +193,7 @@ const REGIONS = [
       { k: 'turret', n: 'Scrap turret', w: 1.3, c: '#7a6a4a' }
     ],
     amb: {},
+    look: { props: ['junk', 'junk'], haze: '#c07a40', hazeA: 0.5, glow: '#ff9a3a', embers: '#ffb04a', dust: '#9a7450', shade: 0.72, grade: '#e0c8b8', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Crusher', s: 'mech', c: '#7a7a7a', a: '#ff3a3a', h: 3.4, r: 1.2, hp: 90, atk: [['charge', 5], ['slam', 4]] },
     boss: { n: 'Junk Juggernaut', s: 'mech', c: '#5a4a3a', a: '#f2b51b', h: 4.6, r: 1.5, hp: 210, feat: ['spikes'],
       atk: [['charge', 7], ['bombs', 3.5, { n: 7 }], ['burst', 2.6, { n: 10 }], ['summon', 8, { k: 'saw', n: 5 }]], p2: { cdMul: 0.7 } }
