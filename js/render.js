@@ -1,11 +1,15 @@
 // ============================================================
-//  RENDER — placeholder art drawn with canvas shapes.
-//  To skin: add images to SPRITES (key → URL). Keys: 'player', any enemy key
-//  ('grunt', 'bandit', ...), 'boss:<Boss name>', 'barrel'. Missing keys fall back to shapes.
+//  RENDER — pseudo-3D canvas drawing. Images come from SPRITES (js/art.js); anything
+//  without an image is drawn with shape art, outlined in ink to match the painted sprites.
 // ============================================================
-const SPRITES = {};
 const IMG = {};
-for (const k in SPRITES) { const im = new Image(); im.src = SPRITES[k]; IMG[k] = im; }
+for (const k in SPRITES) {
+  const v = SPRITES[k], d = typeof v === 'string' ? { src: v } : v, im = new Image();
+  im.src = d.src; IMG[k] = { im, frames: d.frames || 1, fps: d.fps || 10, white: null, d };
+}
+const MARKER = '"Permanent Marker", system-ui, sans-serif', STENCIL = '"Black Ops One", system-ui, sans-serif';
+const INK = 'rgba(22,14,30,.85)';
+let ink = 0; // outline width for the shape helpers below (0 = no outline)
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let camZ = 0, view = 1, dpr = 1, fogDist = VIEW;
@@ -25,18 +29,42 @@ function curPal() {
   return { P, R: t < 0.5 ? G.palFrom.R : R };
 }
 
-function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 6.2832); ctx.fill(); }
-function rrect(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); ctx.fill(); }
-function tri(x1, y1, x2, y2, x3, y3) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
-function label(t, x, y, size, col) {
-  ctx.font = '800 ' + Math.round(size) + 'px system-ui, "Segoe UI", sans-serif';
+function outline() { if (ink) { ctx.lineWidth = ink; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke(); } }
+function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 6.2832); ctx.fill(); outline(); }
+function rrect(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); ctx.fill(); outline(); }
+function tri(x1, y1, x2, y2, x3, y3) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); outline(); }
+function label(t, x, y, size, col, font) {
+  ctx.font = Math.round(size) + 'px ' + (font || MARKER);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = Math.max(2, size * 0.18); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(2.5, size * 0.2); ctx.strokeStyle = 'rgba(16,10,22,.85)'; ctx.lineJoin = 'round';
   ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y);
 }
-function sprite(key, p, h) {
-  const im = IMG[key]; if (!im || !im.complete || !im.naturalWidth) return false;
-  const hp = h * p.s, wp = hp * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, p.x - wp / 2, p.y - hp, wp, hp); return true;
+function spr(key) { const s = IMG[key]; return s && s.im.complete && s.im.naturalWidth ? s : null; }
+function whiteOf(s) {
+  if (!s.white) {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = s.im.naturalWidth; c.height = s.im.naturalHeight;
+    x.drawImage(s.im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    s.white = c;
+  }
+  return s.white;
+}
+// o: { t (seconds, picks the animation frame), flash, bob (walk phase for single-frame sprites), amp (bob strength), lean (radians), shadow,
+//      after(wp, hp): extra drawing in the sprite's own space (origin at the feet, y up is negative) so it moves with the sprite }
+function sprite(key, p, h, o) {
+  const s = spr(key); if (!s) return false;
+  o = o || {};
+  const fw = s.im.naturalWidth / s.frames, fh = s.im.naturalHeight, f = Math.floor((o.t || 0) * s.fps) % s.frames;
+  const hp = h * p.s, wp = hp * fw / fh;
+  if (o.shadow) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ellipse(p.x, p.y, wp * 0.42, wp * 0.12); }
+  ctx.save(); ctx.translate(p.x, p.y);
+  if (o.bob !== undefined && s.frames === 1) { const a = o.amp || 1; ctx.translate(0, -Math.abs(Math.cos(o.bob)) * hp * 0.035 * a); ctx.rotate(Math.sin(o.bob) * 0.045 * a); }
+  if (o.lean) ctx.rotate(o.lean);
+  ctx.drawImage(s.im, f * fw, 0, fw, fh, -wp / 2, -hp, wp, hp);
+  if (o.flash) { ctx.globalAlpha *= 0.75; ctx.drawImage(whiteOf(s), f * fw, 0, fw, fh, -wp / 2, -hp, wp, hp); }
+  if (o.after) o.after(wp, hp);
+  ctx.restore();
+  return true;
 }
 function quad(x0, x1, za, zb, col) {
   const a = proj(0, za), b = proj(0, zb); if (!a || !b) return;
@@ -48,7 +76,24 @@ function zClip(z) { return clamp(z, camZ + 0.4, camZ + VIEW - 0.01); }
 function hpBar(p, w, y, f, col) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(p.x - w / 2, y, w, 4); ctx.fillStyle = col || '#ff4a4a'; ctx.fillRect(p.x - w / 2, y, w * clamp(f, 0, 1), 4); }
 
 // ---------- scenery ----------
-function drawSky(P, R) {
+// The outgoing region's sky stays underneath while the new one fades in over the palette blend.
+function drawSky(P) {
+  const A = G.palFrom ? G.palFrom.R : null, t = A ? clamp((G.z - G.palFrom.z) / 70, 0, 1) : 1;
+  if (A && t < 1) skyLayer(A, P, 1);
+  skyLayer(G.region, P, t);
+}
+function skyLayer(R, P, a) {
+  if (a <= 0) return;
+  ctx.globalAlpha = a;
+  const s = spr('sky:' + R.name);
+  if (s) {
+    const w = W + 40, h = w * s.im.naturalHeight / s.im.naturalWidth, y = HORIZON - h + 4;
+    if (y > -20) { ctx.fillStyle = P.sky1; ctx.fillRect(-20, -20, w, y + 21); }
+    ctx.drawImage(s.im, -20, y, w, h);
+  } else drawSkyShapes(P, R);
+  ctx.globalAlpha = 1;
+}
+function drawSkyShapes(P, R) {
   let g = ctx.createLinearGradient(0, 0, 0, HORIZON);
   g.addColorStop(0, P.sky1); g.addColorStop(1, P.sky2);
   ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, HORIZON + 21);
@@ -67,7 +112,7 @@ function drawSky(P, R) {
     default: for (let x = -20; x <= W + 20; x += 20) ctx.lineTo(x, B - 18 - Math.sin(x * 0.013 + 1) * 12 - Math.sin(x * 0.037) * 6);
   }
   ctx.lineTo(W + 20, B); ctx.closePath(); ctx.fill();
-  if (R.sky === 'city') { ctx.fillStyle = P.curbB; ctx.globalAlpha = 0.5; for (let i = 0; i < 90; i++) ctx.fillRect(hash(i + 3) * W, B - 10 - hash(i + 50) * 100, 2, 3); ctx.globalAlpha = 1; }
+  if (R.sky === 'city') { const ga = ctx.globalAlpha; ctx.fillStyle = P.curbB; ctx.globalAlpha = ga * 0.5; for (let i = 0; i < 90; i++) ctx.fillRect(hash(i + 3) * W, B - 10 - hash(i + 50) * 100, 2, 3); ctx.globalAlpha = ga; }
   if (R.sky === 'clouds') { ctx.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 9; i++) ellipse(hash(i) * W, B - 6 - hash(i + 4) * 20, 50 + hash(i + 8) * 40, 16 + hash(i + 2) * 10); }
   if (R.glow || R.sky === 'void') { g = ctx.createLinearGradient(0, B - 90, 0, B); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, R.glow ? 'rgba(255,110,30,.45)' : 'rgba(176,75,255,.35)'); ctx.fillStyle = g; ctx.fillRect(-20, B - 90, W + 40, 90); }
 }
@@ -84,11 +129,31 @@ function drawGround(P) {
     quad(-ROAD - 0.35, -ROAD, za, zb, odd ? P.curbA : P.curbB);
     quad(ROAD, ROAD + 0.35, za, zb, odd ? P.curbA : P.curbB);
     if (!odd) quad(-0.05, 0.05, za, zb, 'rgba(255,255,255,.5)');
+    brushDabs(k, BAND);
   }
 }
+// painterly texture: soft light and dark dabs pinned to world positions, so they scroll with the road
+function brushDabs(k, band) {
+  for (let i = 0; i < 9; i++) {
+    const h1 = hash(k * 9.1 + i), h2 = hash(k * 3.7 + i * 1.3), h3 = hash(k * 5.3 + i * 2.9);
+    const onRoad = i < 3, z = k * band + h1 * band;
+    const x = onRoad ? -ROAD + 0.3 + h2 * (2 * ROAD - 0.6) : (h3 < 0.5 ? -1 : 1) * (ROAD + 0.6 + h2 * 7);
+    const p = proj(x, z); if (!p) continue;
+    ctx.fillStyle = h3 < 0.5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,240,.08)';
+    ellipse(p.x, p.y, p.s * (onRoad ? 0.35 : 0.6) * (0.6 + h1), p.s * (onRoad ? 0.03 : 0.07));
+  }
+}
+const PROP_H = { tree: 2.5, cactus: 1.7, pine: 2.3, reed: 1.2, rock: 1, lamp: 2.5, grave: 0.9, crystal: 1.9, palm: 2.5, junk: 1, pylon: 2.7, spire: 3.1 };
 function drawProp(type, p, P, side) {
   const s = p.s, x = p.x, y = p.y;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ellipse(x, y, s * 0.5, s * 0.12);
+  if (sprite('prop:' + type, p, PROP_H[type] || 2)) return;
+  ink = s > 8 ? Math.max(1, s * 0.03) : 0;
+  drawPropShape(type, p, P, side);
+  ink = 0;
+}
+function drawPropShape(type, p, P, side) {
+  const s = p.s, x = p.x, y = p.y;
   switch (type) {
     case 'tree': ctx.fillStyle = P.prop2; ctx.fillRect(x - s * 0.1, y - s * 1.2, s * 0.2, s * 1.2); ctx.fillStyle = P.prop; ellipse(x, y - s * 1.6, s * 0.7, s * 0.65); break;
     case 'cactus': ctx.fillStyle = P.prop; rrect(x - s * 0.14, y - s * 1.6, s * 0.28, s * 1.6, s * 0.14); rrect(x - s * 0.5, y - s * 1.1, s * 0.22, s * 0.6, s * 0.1); rrect(x + s * 0.28, y - s * 1.3, s * 0.22, s * 0.6, s * 0.1); ctx.fillRect(x - s * 0.5, y - s * 0.6, s * 0.4, s * 0.16); ctx.fillRect(x + s * 0.1, y - s * 0.8, s * 0.4, s * 0.16); break;
@@ -112,6 +177,12 @@ function body(shape, p, h, r, col, acc, flash, ph, feat, away) {
   const C1 = F_ || col, C2 = F_ || shade(col, 0.6), A = F_ || acc || '#ffde3a';
   feat = feat || [];
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ellipse(x, y, Wd * 0.75, Wd * 0.22);
+  ink = s > 8 ? Math.max(1, s * 0.035) : 0;
+  bodyShape(shape, x, y, s, H_, Wd, h, col, acc, F_, C1, C2, A, ph, feat, away);
+  ink = 0;
+  if (feat.includes('glow')) { ctx.globalAlpha *= 0.25; ctx.fillStyle = A; ellipse(x, y - H_ * 0.5, Wd, H_ * 0.6); ctx.globalAlpha *= 4; }
+}
+function bodyShape(shape, x, y, s, H_, Wd, h, col, acc, F_, C1, C2, A, ph, feat, away) {
   switch (shape) {
     case 'blob': {
       const sq = 1 + Math.sin(ph) * 0.06;
@@ -175,32 +246,55 @@ function body(shape, p, h, r, col, acc, flash, ph, feat, away) {
       if (!away && h >= 2.5) eyes(x, y - H_ * 0.88, Wd * 0.6, 2, A, false);
     }
   }
-  if (feat.includes('glow')) { ctx.globalAlpha *= 0.25; ctx.fillStyle = A; ellipse(x, y - H_ * 0.5, Wd, H_ * 0.6); ctx.globalAlpha *= 4; }
 }
 function eyes(x, y, w, n, c, away) {
   if (away) return; ctx.fillStyle = c;
+  const k = ink; ink = 0;
   for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * w * 0.28; ellipse(x + o, y, w * 0.08, w * 0.06); }
+  ink = k;
 }
 function crown(x, y, w) { ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w, y - w * 0.6); ctx.lineTo(x - w * 0.5, y - w * 0.25); ctx.lineTo(x, y - w * 0.8); ctx.lineTo(x + w * 0.5, y - w * 0.25); ctx.lineTo(x + w, y - w * 0.6); ctx.lineTo(x + w, y); ctx.fill(); }
 
 function drawPlayer() {
   const p = proj(G.px, G.z); if (!p) return;
   if (G.inv > 0 && Math.floor(G.t * 20) % 2) ctx.globalAlpha = 0.45;
-  if (!sprite('player', p, 1.3)) {
+  // run-cycle frames advance with distance, so the hero stands still whenever the road stops
+  const pk = G.runV > 0 || !IMG['player:idle'] ? 'player' : 'player:idle';
+  // hero art is drawn larger than the hitbox (heroScale is visual only); single images get a footstep bounce and lean into steering
+  const hero = spr(pk), hs = hero ? C.heroScale : 1, run = G.runV > 0;
+  let gunsDone = false;
+  const after = hero && G.dual ? (wp, hp) => { gunsDone = heroGuns(hero, wp, hp); } : null;
+  if (!sprite(pk, p, 1.3 * hs, { t: pk === 'player' ? G.z / C.runSpeed : G.t, shadow: true, bob: run ? G.z / C.runSpeed * 9 : G.t * 1.6, amp: run ? 1.2 : 0.25, lean: clamp((G.tx - G.px) * 0.1, -0.12, 0.12), after })) {
     body('human', p, 1.3, PLAYER_R, '#2f7bf0', null, false, G.runV > 0 ? G.t * 14 : 0, [], true);
     const s = p.s; ctx.fillStyle = '#2a2a30'; ctx.fillRect(p.x + s * 0.18, p.y - s * 1.27, s * 0.12, s * 0.55);
   }
-  // dual wield: extra guns (left hand, then over each shoulder)
-  const s = p.s, gc = G.s ? G.s.w.col : '#ffe14d';
+  // dual wield fallback: extra guns as bars (left hand, then over each shoulder)
+  const s = p.s * hs, gc = G.s ? G.s.w.col : '#ffe14d';
   const extra = [[-0.3, 1.27, 0.55], [0.3, 1.62, 0.4], [-0.42, 1.62, 0.4]];
-  for (let i = 0; i < Math.min(G.dual, 3); i++) {
+  for (let i = 0; i < (gunsDone ? 0 : Math.min(G.dual, 3)); i++) {
     const [ox, oy, len] = extra[i];
+    if (G.s && sprite('gun:' + G.s.w.name, { x: p.x + (ox + 0.06) * s, y: p.y - (oy - len) * s, s }, len)) continue;
     ctx.fillStyle = '#2a2a30'; ctx.fillRect(p.x + ox * s, p.y - oy * s, s * 0.12, s * len);
     ctx.fillStyle = gc; ctx.fillRect(p.x + ox * s, p.y - oy * s, s * 0.12, s * 0.06);
   }
   ctx.globalAlpha = 1;
-  if (G.shields > 0) { ctx.strokeStyle = 'rgba(124,196,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y - p.s * 0.65, p.s * 0.55, p.s * 0.8, 0, 0, 6.28); ctx.stroke(); }
+  if (G.shields > 0) { ctx.strokeStyle = 'rgba(124,196,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y - s * 0.65, s * 0.55, s * 0.8, 0, 0, 6.28); ctx.stroke(); }
   if (C.showHitboxes) box(G.px, G.z, PLAYER_R, PLAYER_R, '#0f0');
+}
+// Dual wield on hero art: copies of the gun sprite at the hero's `mounts` (fractions of the image, see js/art.js).
+function heroGuns(hero, wp, hp) {
+  const g = (G.s && spr('gun:' + G.s.w.name)) || spr('gun'), ms = hero.d.mounts;
+  if (!g || !ms) return false;
+  const k = hp / hero.im.naturalHeight;
+  for (let i = 0; i < Math.min(G.dual, ms.length); i++) {
+    const m = ms[i], sc = k * (m.scale || 1), gw = g.im.naturalWidth * sc, gh = g.im.naturalHeight * sc, pv = m.pivot || g.d.grip || [0.5, 0.5];
+    ctx.save(); ctx.translate((m.at[0] - 0.5) * wp, (m.at[1] - 1) * hp);
+    if (m.rot) ctx.rotate(m.rot);
+    if (m.flip) ctx.scale(-1, 1);
+    ctx.drawImage(g.im, -pv[0] * gw, -pv[1] * gh, gw, gh);
+    ctx.restore();
+  }
+  return true;
 }
 function drawEnemy(e) {
   const p0 = proj(e.x, e.z); if (!p0) return;
@@ -208,7 +302,9 @@ function drawEnemy(e) {
   const fly = e.d.fly ? p0.s * 0.5 : 0;
   ctx.globalAlpha = fogA(p0);
   const pp = fly ? { x: p.x, y: p.y - fly, s: p.s, dz: p.dz } : p;
-  if (!sprite(e.key, pp, e.h)) body(e.d.s, pp, e.h, e.r * 1.1, e.d.c, e.d.a, e.hit > 0 || (e.fuse > 0 && Math.floor(G.t * 20) % 2), e.active ? G.t * 10 + e.ph : 0, e.d.feat, false);
+  const flash = e.hit > 0 || (e.fuse > 0 && Math.floor(G.t * 20) % 2), ph = e.active ? G.t * 10 + e.ph : 0;
+  if (!sprite(IMG[e.d.n] ? e.d.n : e.key, pp, e.h, { t: e.t, flash, bob: ph * 0.6, shadow: !fly && !e.y }))
+    body(e.d.s, pp, e.h, e.r * 1.1, e.d.c, e.d.a, flash, ph, e.d.feat, false);
   if (e.elite) { ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p0.x, p0.y, e.r * 1.4 * p0.s, e.r * 0.45 * p0.s, 0, 0, 6.28); ctx.stroke(); }
   if ((e.hp < e.maxHp && !e.swarm) || e.elite) {
     const w = Math.max(10, e.r * 2.2 * p.s), y = pp.y - e.h * p.s - 8;
@@ -223,9 +319,12 @@ function drawBoss(b) {
   ctx.globalAlpha = fogA(p);
   const tele = b.chg && b.chg.ph === 'tele';
   const pp = tele ? { x: p.x + rnd(-3, 3), y: p.y, s: p.s, dz: p.dz } : p;
-  if (!sprite('boss:' + b.d.n, pp, b.h)) body(b.d.s, pp, b.h, b.r * 0.85, b.d.c, b.d.a, (b.hit > 0 && Math.floor(G.t * 24) % 4 === 0) || (tele && Math.floor(G.t * 16) % 2), b.t * 5, b.d.feat, false);
+  const flash = (b.hit > 0 && Math.floor(G.t * 24) % 4 === 0) || (tele && Math.floor(G.t * 16) % 2);
+  if (!sprite('boss:' + b.d.n, pp, b.h, { t: b.t, flash, bob: b.t * 3, shadow: true }))
+    body(b.d.s, pp, b.h, b.r * 0.85, b.d.c, b.d.a, flash, b.t * 5, b.d.feat, false);
+  if (b.p2) { ctx.globalAlpha *= 0.18 + Math.sin(G.t * 8) * 0.06; ctx.fillStyle = '#ff3a2a'; ellipse(p.x, p.y - b.h * p.s * 0.5, b.r * 1.2 * p.s, b.h * 0.6 * p.s); ctx.globalAlpha = fogA(p); }
   if (b.shieldT > 0) { ctx.strokeStyle = 'rgba(120,220,255,.85)'; ctx.fillStyle = 'rgba(120,220,255,.15)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y - b.h * p.s * 0.5, b.r * 1.3 * p.s, b.h * 0.65 * p.s, 0, 0, 6.28); ctx.fill(); ctx.stroke(); }
-  if (p.s > 6) label(b.d.n, p.x, p.y - b.h * p.s - p.s * 0.9, Math.max(10, p.s * 0.3), b.mini ? '#ffd23a' : '#ff6060');
+  if (p.s > 6) label(b.d.n, p.x, p.y - b.h * p.s - p.s * 0.9, Math.max(10, p.s * 0.3), b.mini ? '#ffd23a' : '#ff6060', STENCIL);
   ctx.globalAlpha = 1;
   if (C.showHitboxes) box(b.x, b.z, b.r, 0.9, '#f80');
 }
@@ -234,7 +333,8 @@ function drawBarrel(b) {
   ctx.globalAlpha = fogA(p);
   const s = p.s, w = BARREL_R * 2 * s, h = 1.15 * s;
   const col = { weapon: '#f39a1e', coins: '#e6c229', explode: '#d93a32', heal: '#3fbf6a', shield: '#2f8cf0' }[b.reward];
-  if (!sprite('barrel', p, 1.15)) {
+  const bo = { flash: b.hit > 0, shadow: true };
+  if (!sprite('barrel:' + b.reward, p, 1.15, bo) && !sprite('barrel', p, 1.15, bo)) {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ellipse(p.x, p.y, w * 0.6, w * 0.18);
     ctx.fillStyle = b.hit > 0 ? '#fff' : col; ctx.fillRect(p.x - w / 2, p.y - h, w, h); ellipse(p.x, p.y, w / 2, w * 0.14);
     ctx.fillStyle = shade(col, 0.7); ctx.fillRect(p.x - w / 2, p.y - h * 0.72, w, h * 0.07); ctx.fillRect(p.x - w / 2, p.y - h * 0.3, w, h * 0.07);
@@ -394,8 +494,24 @@ function drawBeams() {
 }
 function drawBullet(b) {
   const p0 = proj(b.x, b.z), p1 = proj(b.x - b.vx * 0.012, b.z - 0.7); if (!p0 || !p1) return;
-  ctx.strokeStyle = b.c; ctx.lineWidth = Math.max(1.5, 0.11 * p0.s); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 0.75 * p0.s); ctx.lineTo(p1.x, p1.y - 0.75 * p1.s); ctx.stroke();
+  const lw = Math.max(1.5, 0.11 * p0.s);
+  ctx.strokeStyle = b.c; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 0.75 * p0.s); ctx.lineTo(p1.x, p1.y - 0.75 * p1.s);
+  ctx.globalAlpha = 0.28; ctx.lineWidth = lw * 2.8; ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineWidth = lw; ctx.stroke();
+}
+// paint splat left on the road by a kill: a main blob, satellite drops and a few streaks
+function drawSplat(sp) {
+  const p = proj(sp.x, sp.z); if (!p) return;
+  const s = p.s, r = sp.r * s;
+  ctx.globalAlpha = clamp(sp.life, 0, 1) * 0.8 * fogA(p); ctx.fillStyle = sp.c;
+  ellipse(p.x, p.y, r, r * 0.32);
+  for (let i = 0; i < 6; i++) {
+    const a = hash(sp.seed + i) * 6.28, d = r * (0.9 + hash(sp.seed + i + 9) * 0.9), rr = r * (0.12 + hash(sp.seed + i + 3) * 0.2);
+    ellipse(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.32, rr, rr * 0.4);
+    if (i < 3) ellipse(p.x + Math.cos(a) * d * 0.55, p.y + Math.sin(a) * d * 0.18, rr * 1.6, rr * 0.25);
+  }
+  ctx.globalAlpha = 1;
 }
 function drawEProj(e) {
   const p = proj(e.x, e.z); if (!p) return;
@@ -412,7 +528,7 @@ function drawPart(pt) {
     ctx.beginPath(); ctx.ellipse(p.x, p.y, r * p.s, r * p.s * 0.3, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; return;
   }
   ctx.fillStyle = pt.c; ctx.globalAlpha = clamp(pt.life * 2.5, 0, 1);
-  const sz = Math.max(1.5, pt.sz * p.s); ctx.fillRect(p.x - sz / 2, p.y - pt.y * p.s - sz / 2, sz, sz); ctx.globalAlpha = 1;
+  const sz = Math.max(1.5, pt.sz * p.s); ellipse(p.x, p.y - pt.y * p.s, sz * 0.6, sz * 0.6); ctx.globalAlpha = 1;
 }
 function drawDrop(c) {
   const p = proj(c.x, c.z); if (!p) return;
@@ -457,6 +573,7 @@ function render() {
   for (const p of G.parts) add(p.z, () => drawPart(p));
   for (const w of G.waves) add(w.z, () => drawWave(w));
   for (const m of G.marks) add(m.z, () => drawMark(m), 150); // ground decals: draw under things
+  for (const sp of G.splats) add(sp.z, () => drawSplat(sp), 160);
   list.sort((a, b) => b[0] - a[0]);
   drawBeams();
   for (const it of list) it[1]();
@@ -468,45 +585,105 @@ function render() {
   drawHud(R);
 }
 
+// ---------- HUD pieces: tape strips, torn stickers and spray-paint bars ----------
+function tape(x, y, w, h, col) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y);
+  for (let i = 0; i <= 6; i++) ctx.lineTo(x + w + (i % 2 ? 3 : -2), y + h * i / 6);
+  for (let i = 6; i >= 0; i--) ctx.lineTo(x + (i % 2 ? -3 : 2), y + h * i / 6);
+  ctx.closePath(); ctx.fill();
+}
+function sticker(cx, cy, w, h, rot, col) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(-w / 2 + 3, -h / 2 + 4, w, h, 5);
+  ctx.fillStyle = '#f4ead6'; rrect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 6);
+  ctx.fillStyle = col; rrect(-w / 2, -h / 2, w, h, 4);
+  ctx.fillStyle = shade(col, 0.7); tri(w / 2 - 10, -h / 2, w / 2, -h / 2, w / 2, -h / 2 + 10);
+  ctx.restore();
+}
+// a bar of sprayed paint with a few drips hanging off the painted part
+function spray(x, y, w, h, col, seed) {
+  if (w <= 0.5) return;
+  ctx.fillStyle = col; rrect(x, y, w, h, h / 2);
+  for (let i = 0; i < 4; i++) {
+    const dx = x + 8 + hash(seed + i) * Math.max(0, w - 16), len = 3 + hash(seed + i + 7) * 7;
+    rrect(dx - 1.5, y + h - 2, 3, len, 1.5);
+  }
+}
+function skull(x, y, r) {
+  ink = 1.5; ctx.fillStyle = '#f4ead6'; ellipse(x, y - r * 0.1, r, r * 0.9); rrect(x - r * 0.55, y + r * 0.4, r * 1.1, r * 0.55, r * 0.15); ink = 0;
+  ctx.fillStyle = '#241a2a'; ellipse(x - r * 0.38, y, r * 0.26, r * 0.3); ellipse(x + r * 0.38, y, r * 0.26, r * 0.3);
+}
+function coinIcon(x, y, r) { ink = 1.5; ctx.fillStyle = '#b97a0c'; ellipse(x, y, r + 1.5, r + 1.5); ink = 0; ctx.fillStyle = '#ffd23a'; ellipse(x, y, r, r); ctx.fillStyle = 'rgba(255,255,255,.6)'; ellipse(x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.22); }
+const BAR_W = W - 100, HP_X = 80;
+function heart(x, y, r) {
+  ctx.fillStyle = '#ff2b8a'; ink = 1.5; ctx.beginPath(); ctx.moveTo(x, y + r);
+  ctx.bezierCurveTo(x - r * 1.6, y - r * 0.1, x - r * 0.8, y - r * 1.3, x, y - r * 0.45);
+  ctx.bezierCurveTo(x + r * 0.8, y - r * 1.3, x + r * 1.6, y - r * 0.1, x, y + r); ctx.fill(); outline(); ink = 0;
+}
+const CHIP_COLS = ['#d6402f', '#e8731c', '#5f9a32', '#2f6fc0'], CHIP_ROT = [-0.04, 0.03, -0.025, 0.035];
+
 function drawHud(R) {
   const s = G.s || stats();
-  // region progress (mini-boss marker at 50%)
+  // region progress: a strip of tape that fills with paint; mini-boss dot at 50%, skull at the boss
   const f = clamp((G.z - G.regStart) / C.regionLength, 0, 1);
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(20, 14, W - 40, 12, 6);
-  ctx.fillStyle = '#ffcf3a'; rrect(20, 14, Math.max(12, (W - 40) * f), 12, 6);
-  ctx.fillStyle = G.miniDone ? '#555' : '#ffd23a'; ellipse(20 + (W - 40) * 0.5, 20, 6, 6);
-  ctx.fillStyle = '#ff4a4a'; ellipse(W - 22, 20, 8, 8);
-  label((G.n % NREG + 1) + '. ' + G.region.name + (loopOf(G.n) ? '  (Loop ' + (loopOf(G.n) + 1) + ')' : ''), W / 2, 40, 14, '#fff');
-  // hp bar
-  const hw = 200; ctx.fillStyle = 'rgba(0,0,0,.45)'; rrect(20, 54, hw, 20, 6);
-  ctx.fillStyle = G.hp / G.maxHp > 0.3 ? '#e2463b' : '#ff2020'; rrect(20, 54, Math.max(0.1, hw * clamp(G.hp / G.maxHp, 0, 1)), 20, 6);
-  label('HP ' + Math.max(0, Math.ceil(G.hp)) + ' / ' + G.maxHp, 20 + hw / 2, 64, 13, '#fff');
-  for (let i = 0; i < G.shields; i++) { ctx.fillStyle = '#7cc4ff'; ellipse(236 + i * 18, 64, 7, 8); }
-  label('● ' + fmt(S.coins), W - 70, 64, 18 + G.coinPulse * 30, G.coinPulse > 0 ? '#fff3a0' : '#ffd23a');
-  // horde markers on the progress bar
-  for (let i = G.swarmI; i < G.swarmZs.length; i++) { const fx = clamp((G.swarmZs[i] - G.regStart) / C.regionLength, 0, 1); ctx.fillStyle = '#ff9a3a'; rrect(20 + (W - 40) * fx - 4, 15, 8, 10, 3); }
-  // stat chips
-  const chips = [s.w.name + (G.dual ? ' ×' + (G.dual + 1) : ''), 'DMG ' + fmt(s.dmg), fmt(s.rate) + '/s', 'x' + s.streams + (s.pierce ? '  P' + s.pierce : '')];
-  chips.forEach((c, i) => { const x = 14 + i * ((W - 28) / 4), w = (W - 28) / 4 - 6; ctx.fillStyle = 'rgba(0,0,0,.45)'; rrect(x, H - 46, w, 30, 9); label(c, x + w / 2, H - 31, 14, i ? '#fff' : '#ffcf3a'); });
+  tape(20, 11, W - 40, 18, 'rgba(244,234,214,.9)');
+  spray(24, 15, Math.max(10, (W - 48) * f), 10, '#f07a1e', 3);
+  for (let i = G.swarmI; i < G.swarmZs.length; i++) {
+    const hx = 20 + (W - 40) * clamp((G.swarmZs[i] - G.regStart) / C.regionLength, 0, 1);
+    ctx.strokeStyle = '#ff2bb0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx - 5, 14); ctx.lineTo(hx + 5, 26); ctx.moveTo(hx + 5, 14); ctx.lineTo(hx - 5, 26); ctx.stroke();
+  }
+  ink = 1.5; ctx.fillStyle = G.miniDone ? '#6a6070' : '#ffd23a'; ellipse(20 + (W - 40) * 0.5, 20, 6, 6); ink = 0;
+  skull(W - 24, 19, 9);
+  label((G.n % NREG + 1) + '. ' + G.region.name.toUpperCase() + (loopOf(G.n) ? '  (LOOP ' + (loopOf(G.n) + 1) + ')' : ''), W / 2, 43, 15, '#fff', STENCIL);
+  // hero portrait (when there is one), then the HP bar: sprayed pink with a heart
+  const pt = spr('hud:portrait'), hx = pt ? HP_X : 17, hw = 190 - (pt ? 20 : 0), hpF = clamp(G.hp / G.maxHp, 0, 1);
+  if (pt) {
+    const hurt = G.inv > 0 && Math.floor(G.t * 20) % 2;
+    ctx.fillStyle = '#ff2bb0'; ink = 2; rrect(12, 40, 60, 60, 12); ink = 0;
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(15, 43, 54, 54, 10) : ctx.rect(15, 43, 54, 54); ctx.clip();
+    ctx.drawImage(pt.im, 15, 43, 54, 54);
+    if (hurt) { ctx.fillStyle = 'rgba(255,40,40,.45)'; ctx.fillRect(15, 43, 54, 54); }
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(20,14,26,.6)'; rrect(hx, 52, hw + 30, 24, 12);
+  spray(hx + 27, 54, hw * hpF, 20, hpF > 0.3 ? '#ff2b8a' : '#ff2020', 11);
+  heart(hx + 14, 64, 9);
+  label(Math.max(0, Math.ceil(G.hp)) + ' / ' + G.maxHp, hx + 27 + hw / 2, 64, 14, '#fff');
+  for (let i = 0; i < G.shields; i++) { ink = 1.5; ctx.fillStyle = '#7cc4ff'; ellipse(hx + hw + 46 + i * 18, 64, 7, 8); ink = 0; }
+  const bx = hx + 3, bw = BAR_W - (bx - 20);
+  // coins (right edge leaves room for the HTML pause button)
+  const cs = 20 + G.coinPulse * 30, ct = fmt(S.coins), cr = W - 72;
+  ctx.font = '20px ' + MARKER; const tw = ctx.measureText(ct).width;
+  ctx.fillStyle = 'rgba(20,14,26,.6)'; rrect(cr - tw - 40, 51, tw + 48, 26, 13);
+  coinIcon(cr - tw - 24, 64, 9);
+  label(ct, cr - 6 - tw / 2, 64, cs, G.coinPulse > 0 ? '#fff3a0' : '#ffd23a');
+  // stat chips: torn stickers
+  const chips = [s.w.name.toUpperCase() + (G.dual ? ' ×' + (G.dual + 1) : ''), 'DMG ' + fmt(s.dmg), fmt(s.rate) + '/s', 'x' + s.streams + (s.pierce ? '  P' + s.pierce : '')];
+  chips.forEach((c, i) => {
+    const w = (W - 28) / 4 - 12, cx = 14 + i * ((W - 28) / 4) + w / 2 + 3;
+    sticker(cx, H - 32, w, 30, CHIP_ROT[i], CHIP_COLS[i]);
+    label(c, cx, H - 32, 15, '#fff');
+  });
   // boss bar
   const b = G.boss;
   if (b && (b.active || b.z - G.z < 40)) {
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; rrect(40, 84, W - 80, 20, 6);
-    ctx.fillStyle = b.mini ? '#ff9a2a' : '#e53935'; rrect(40, 84, Math.max(0.1, (W - 80) * b.hp / b.maxHp), 20, 6);
-    label(b.d.n + '  ' + fmt(Math.ceil(b.hp)), W / 2, 94, 13, b.shieldT > 0 ? '#9fe8ff' : '#fff');
+    ctx.fillStyle = 'rgba(20,14,26,.7)'; rrect(bx - 3, 84, bw + 6, 24, 12);
+    spray(bx, 86, bw * clamp(b.hp / b.maxHp, 0, 1), 20, b.mini ? '#ff9a2a' : '#e53935', 21);
+    label(b.d.n.toUpperCase() + '  ' + fmt(Math.ceil(b.hp)), bx + bw / 2, 96, 14, b.shieldT > 0 ? '#9fe8ff' : '#fff', STENCIL);
   }
   // horde bar
   const sw = G.swarm;
   if (sw && !b) {
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; rrect(40, 84, W - 80, 20, 6);
-    ctx.fillStyle = '#ff9a3a'; rrect(40, 84, Math.max(0.1, (W - 80) * sw.left / sw.n), 20, 6);
-    label('HORDE  ' + sw.left + ' / ' + sw.n + ' left', W / 2, 94, 13, '#fff');
+    ctx.fillStyle = 'rgba(20,14,26,.7)'; rrect(bx - 3, 84, bw + 6, 24, 12);
+    spray(bx, 86, bw * sw.left / sw.n, 20, '#ff2bb0', 31);
+    label('HORDE  ' + sw.left + ' / ' + sw.n + ' LEFT', bx + bw / 2, 96, 14, '#fff', STENCIL);
   }
   // wind warning
-  if (G.region.amb && G.region.amb.wind && G.phase === 'run' && G.wind.dur <= 0 && G.wind.t < 1.2 && Math.floor(G.t * 6) % 2) label(G.wind.nv > 0 ? 'GUST  ▶▶' : '◀◀  GUST', W / 2, 130, 22, '#ffffff');
+  if (G.region.amb && G.region.amb.wind && G.phase === 'run' && G.wind.dur <= 0 && G.wind.t < 1.2 && Math.floor(G.t * 6) % 2) label(G.wind.nv > 0 ? 'GUST  ▶▶' : '◀◀  GUST', W / 2, 130, 22, '#ffffff', STENCIL);
   // banners
   const bn = G.banners[0];
-  if (bn) { ctx.globalAlpha = clamp(bn.t * 2, 0, 1); label(bn.title, W / 2, 290, 40, bn.c || '#fff'); label(bn.sub, W / 2, 330, 17, '#fff'); ctx.globalAlpha = 1; }
+  if (bn) { ctx.globalAlpha = clamp(bn.t * 2, 0, 1); label(bn.title, W / 2, 290, 42, bn.c || '#fff', STENCIL); label(bn.sub, W / 2, 334, 18, '#fff'); ctx.globalAlpha = 1; }
   if (C.godMode) label('GOD MODE', W / 2, 150, 13, '#7fff7f');
   if (C.bot) label('BOT', 40, 100, 13, '#7fe0ff');
   if (C.showDebug) {

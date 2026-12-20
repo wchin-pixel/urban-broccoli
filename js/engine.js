@@ -63,7 +63,7 @@ function newRun(n) {
     sched: [], si: 0, boss: null, regStart: 0, regEnd: 0, miniZ: 0, miniDone: false, banners: [], shake: 0, flash: 0,
     dmgLog: [], runCoins: 0, runKills: 0, slow: 0, slip: 0, wind: { t: 4, dur: 0, v: 0, nv: 1 }, rainT: 2,
     palFrom: null, idc: 1, startN: n, runV: 0, s: null, deadT: 0,
-    drops: [], coinPulse: 0, dual: 0, adapt: 1, swarmZs: [], swarmI: 0, swarm: null, fireSide: 0
+    drops: [], coinPulse: 0, dual: 0, adapt: 1, swarmZs: [], swarmI: 0, swarm: null, fireSide: 0, splats: []
   };
   G.maxHp = maxHp(); G.hp = G.maxHp;
   if (snap) { Object.assign(G.bonus, snap.bonus); G.weapon = snap.weapon; G.shields = snap.shields || 0; G.dual = snap.dual || 0; }
@@ -292,6 +292,7 @@ function killEnemy(e) {
   e.hp = 0; G.runKills++; S.stats.kills++;
   dropCoins(e.x, e.z, coinValue(e.coins), e.elite ? 6 : e.swarm ? 1 : 3);
   burst(e.x, e.z, 0.6, e.d.c, e.elite ? 18 : e.swarm ? 4 : 8);
+  splat(e.x, e.z, e.d.c, e.r * (e.swarm ? 1.3 : 1.8));
   if (e.elite) G.shake += 0.2 * C.screenShake;
   if (e.d.b === 'boom') enemyBoom(e);
   if (e.d.sk) for (let i = 0; i < (e.d.sn || 2); i++) addEnemy(e.d.sk, e.x + rnd(-0.6, 0.6), e.z + rnd(-0.3, 0.6), prog(), { active: true });
@@ -343,6 +344,7 @@ function bossDown() {
   const b = G.boss; G.boss = null;
   G.shake += 1.2 * C.screenShake;
   for (let i = 0; i < 4; i++) burst(b.x + rnd(-1, 1), b.z, 1 + Math.random() * 2, i % 2 ? b.d.c : '#ffb02e', 20);
+  splat(b.x, b.z, b.d.c, b.r * 1.6);
   G.eproj = []; G.marks = []; G.waves = []; G.beams = [];
   const c = coinValue(b.mini ? C.miniCoins : C.bossCoins); dropCoins(b.x, b.z - 1, c, b.mini ? 12 : 24, true);
   G.phase = 'run';
@@ -601,6 +603,8 @@ const hazEnd = h => h.z1 !== undefined ? h.z1 : h.z;
 // ---------- particles & text ----------
 function part(x, z, y, vx, vz, vy, c, sz) { if (G.parts.length < 450) G.parts.push({ x, z, y, vx, vz, vy, life: 0.4 + Math.random() * 0.4, c, sz }); }
 function burst(x, z, y, c, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 4; part(x, z, y, Math.cos(a) * v, Math.sin(a) * v, 2 + Math.random() * 4, c, 0.1); } }
+// paint splat decal on the road (visual only); oldest ones go first when there are too many
+function splat(x, z, c, r) { if (G.splats.length >= 70) G.splats.shift(); G.splats.push({ x, z, c, r, life: 3.5, seed: Math.random() * 99 }); }
 function ring(x, z, r, c) { G.parts.push({ x, z, y: 0.05, vx: 0, vz: 0, vy: 0, life: 0.35, ring: r, c }); }
 function floatText(x, z, text, c, life, y) { G.floats.push({ x, z, y: y || 1.2, text, c, life: life || 1, max: life || 1 }); }
 function fmt(v) {
@@ -718,6 +722,8 @@ function update(dt) {
 
   for (const p of G.parts) { p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; p.vy -= 14 * dt; if (p.y < 0) { p.y = 0; p.vy *= -0.3; } p.life -= dt; }
   G.parts = G.parts.filter(p => p.life > 0);
+  for (const sp of G.splats) sp.life -= dt;
+  G.splats = G.splats.filter(sp => sp.life > 0 && sp.z > G.z - 8);
   for (const f of G.floats) { f.y += dt * 1.6; f.life -= dt; }
   G.floats = G.floats.filter(f => f.life > 0);
   if (G.banners.length) { G.banners[0].t -= dt; if (G.banners[0].t <= 0) G.banners.shift(); }

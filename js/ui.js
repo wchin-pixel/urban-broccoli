@@ -265,6 +265,8 @@ function frame(now) {
 // console hooks for debugging: __gr.G, __gr.S, __gr.sim(target, hours, ms)
 window.__gr = { get G() { return G; }, get S() { return S; }, get C() { return C; }, update, render, newRun, simStart, simChunk, get sim() { return Sim; } };
 
+// canvas text only picks up a web font once it has loaded
+try { document.fonts.load('20px "Permanent Marker"'); document.fonts.load('20px "Black Ops One"'); } catch (e) {}
 if (innerWidth < 900) document.body.classList.add('nopanel');
 newRun(S.maxRegion); S.stats.runs--;
 fit();

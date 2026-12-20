@@ -1,7 +1,7 @@
 # Minimal static file server for local testing: powershell -ExecutionPolicy Bypass -File serve.ps1 [port]
 param([int]$Port = 8765)
 $root = $PSScriptRoot
-$types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.css'='text/css'; '.png'='image/png'; '.json'='application/json'; '.webmanifest'='application/manifest+json' }
+$types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.css'='text/css'; '.png'='image/png'; '.webp'='image/webp'; '.ttf'='font/ttf'; '.txt'='text/plain; charset=utf-8'; '.json'='application/json'; '.webmanifest'='application/manifest+json' }
 $l = New-Object System.Net.HttpListener
 $l.Prefixes.Add("http://localhost:$Port/")
 $l.Start()
