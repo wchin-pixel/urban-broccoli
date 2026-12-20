@@ -295,7 +295,8 @@ neon edges (cyan `#2ad8ff`, magenta `#ff2bb0`, gold coins) in a bold italic syst
 - **`look`** (per region, optional): `props` (prop types along the road, repeat to weight), `haze`/`hazeA`
   (horizon haze), `glow` (light down the road), `embers` (particle colour), `dust` (footfall dust), `shade`
   (vignette), `grade` (multiply tint), `facadeX`/`facadeH`/`facadeAng` (facade distance, height, angle).
-  Regions without `look` keep the old prop placement and no atmosphere.
+  Regions without `look` keep the old prop placement and no atmosphere. Gameplay fog (`amb.fog`) is drawn in the
+  `haze` colour from the horizon down, so the painted sky stays visible.
 
 ### Sprite keys
 `SPRITES` in `js/art.js` maps key → image. It is data only: `sw.js` imports it, so every file it
@@ -376,3 +377,5 @@ python tools/texture.py verge.png art/<region>/verge.webp --size 512x512 --axes 
   `grade` multiply, or a lower `dpr` cap.
 - The hero is one pose; a run-cycle strip and launcher-free frames from the owner would add leg animation and let
   her hold each gun tier (§8 hero art spec).
+- Art weak spots worth a repaint if they bother the owner: The Void's verge is near-black with little texture and
+  its road lines are pale; the Scrapyard verge repeats at half its tile size; the Kraken is very wide at boss height.
