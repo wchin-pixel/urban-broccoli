@@ -27,6 +27,7 @@ const REGIONS = [
       { k: 'roller', n: 'Rolling log', w: 1, c: '#7a4a22', st: 'log', v: 7 }
     ],
     amb: {},
+    look: { props: ['tree', 'haybales', 'tree'], haze: '#e8a078', hazeA: 0.6, glow: '#ff9a4a', embers: '#ffb050', dust: '#b8a084', shade: 0.7, grade: '#d8c0c8', facadeX: 4.6, facadeH: 3.8 },
     mini: { n: 'Big Gruff', s: 'human', c: '#9b2c2c', h: 3, r: 1, hp: 35, atk: [['slam', 5], ['fan', 3, { n: 3 }]] },
     boss: { n: 'Warlord Gor', s: 'human', c: '#6d1c1c', a: '#e8e2d0', h: 3.6, r: 1.2, hp: 100, feat: ['horns'],
       atk: [['fan', 2.6, { n: 5 }], ['summon', 8, { k: 'grunt', n: 5 }], ['charge', 9]], p2: { add: [['slam', 6]] } }

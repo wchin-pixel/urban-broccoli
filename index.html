@@ -14,8 +14,6 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
-@font-face{font-family:"Permanent Marker";src:url(fonts/PermanentMarker-Regular.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Black Ops One";src:url(fonts/BlackOpsOne-Regular.ttf) format("truetype");font-display:swap}
 :root{color-scheme:dark;--bg:#12141a;--panel:#1a1d25;--line:#2b2f3a;--ink:#e9eaf0;--dim:#9aa0b0;--acc:#ffcf3a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -45,9 +43,10 @@ button:disabled{opacity:.45;cursor:default}
 button.pri{background:var(--acc);color:#1a1a1a;border-color:var(--acc);font-weight:700}
 button.danger{background:#3a1c1c;border-color:#6a2a2a;color:#ffb0b0}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#pauseBtn{position:absolute;right:10px;top:46px;width:44px;height:44px;padding:0;border-radius:50%;background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.2);font-weight:800}
+#pauseBtn{position:absolute;right:10px;top:12px;width:42px;height:42px;padding:0;border-radius:10px;background:rgba(14,10,28,.78);border:2px solid #2ad8ff;box-shadow:0 0 10px rgba(42,216,255,.55);color:#dff8ff;font-weight:900}
 #pauseBtn[hidden]{display:none}
 #togglePanel{position:absolute;top:8px;right:8px;z-index:2;font-size:13px;min-height:34px;padding:6px 10px}
+@media(max-width:900px){#togglePanel{top:auto;bottom:76px;opacity:.7}}
 #panel{width:360px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px 14px 60px;user-select:text;-webkit-user-select:text}
 body.nopanel #panel{display:none}
 #panel h1{font-size:17px;margin:0 0 2px}
@@ -72,30 +71,28 @@ textarea{width:100%;height:110px;background:#0f1116;color:var(--ink);border:1px 
 kbd{background:#2a2f3c;border:1px solid #394050;border-bottom-width:2px;border-radius:4px;padding:0 4px;font:11px ui-monospace,Consolas,monospace;color:var(--ink)}
 @media(max-width:900px){#panel{position:fixed;inset:auto 0 0 0;width:100%;height:55%;border-left:0;border-top:1px solid var(--line);z-index:5}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
-/* game menus: painted-street skin (the tuning panel keeps the plain dev look) */
-#ui{--paper:#f4ead6;--tan:#f07a1e;--mag:#ff2bb0;--lime:#b6ff2b;--plum:#241a2e}
-#ui .card{background:linear-gradient(160deg,#2e2339,#1e1726);border:2px solid #0d0912;border-radius:8px;box-shadow:6px 7px 0 rgba(0,0,0,.5);gap:10px}
-#ui .card h1{font:48px/1 "Permanent Marker",system-ui,sans-serif;color:var(--mag);text-shadow:3px 3px 0 var(--tan),5px 7px 0 rgba(0,0,0,.45);transform:rotate(-2deg);margin:6px 0 4px}
-#ui .card h2{font:26px/1.1 "Black Ops One",system-ui,sans-serif;letter-spacing:1px;color:var(--paper);text-shadow:2px 2px 0 rgba(0,0,0,.5)}
-#ui .card h2.bad{color:#ff5a4a}
-#ui .coins{font-family:"Permanent Marker",system-ui,sans-serif;font-weight:400;font-size:24px}
-#ui .sub,#ui .hint{color:#c9bfd2}
-#ui button{font:16px "Black Ops One",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--paper);background:linear-gradient(#5c5664,#3d3845);border:2px solid #0d0912;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),3px 4px 0 rgba(0,0,0,.45)}
-#ui button:hover:not(:disabled){background:linear-gradient(#6a6472,#47414f)}
-#ui button:active:not(:disabled){transform:translate(2px,3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),1px 1px 0 rgba(0,0,0,.45)}
-#ui button.pri{background:var(--tan);color:var(--plum);transform:rotate(-1deg);text-shadow:none}
-#ui button.pri:hover:not(:disabled){background:#ff8c30}
-#ui button.danger{background:linear-gradient(#6a2424,#4a1818);color:#ffd0c8}
-#ui .up{position:relative;background:var(--paper);color:var(--plum);border:2px solid #0d0912;border-radius:4px;box-shadow:3px 4px 0 rgba(0,0,0,.4);margin-top:6px}
-#ui .up:nth-child(odd){transform:rotate(-.6deg)}#ui .up:nth-child(even){transform:rotate(.5deg)}
-#ui .up::before{content:"";position:absolute;top:-8px;left:50%;width:54px;height:14px;margin-left:-27px;background:rgba(255,246,214,.75);transform:rotate(-3deg)}
-#ui .up b{font-family:"Black Ops One",system-ui,sans-serif;font-weight:400;letter-spacing:.5px}
-#ui .up .dim{color:#5d5066}#ui .up .lv{color:#c2410c;font-weight:700}
+/* game menus: dark glass with neon edges, matching the in-game HUD (the tuning panel keeps the plain dev look) */
+#ui{--paper:#f2eefa;--cyan:#2ad8ff;--mag:#ff2bb0;--gold:#ffc23a;--plum:#140e22;background:radial-gradient(ellipse at 50% 40%,rgba(30,12,40,.35),rgba(6,4,12,.8))}
+#ui .card{background:linear-gradient(170deg,rgba(32,22,52,.92),rgba(14,10,26,.94));border:1.5px solid var(--cyan);border-radius:14px;box-shadow:0 0 18px rgba(42,216,255,.35),inset 0 0 24px rgba(42,216,255,.08);gap:10px;font-style:normal}
+#ui .card h1{font:italic 900 46px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;text-shadow:0 0 14px var(--mag),0 0 30px rgba(255,43,176,.6);letter-spacing:.5px;margin:6px 0 4px}
+#ui .card h2{font:italic 800 26px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.5px;color:var(--paper);text-shadow:0 0 10px rgba(42,216,255,.6)}
+#ui .card h2.bad{color:#ff5a6a;text-shadow:0 0 12px rgba(255,40,70,.7)}
+#ui .coins{font:italic 800 24px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--gold);text-shadow:0 0 10px rgba(255,180,40,.55)}
+#ui .sub,#ui .hint{color:#bfb6d4}
+#ui button{font:italic 800 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--paper);background:linear-gradient(rgba(44,34,70,.95),rgba(24,18,42,.95));border:1.5px solid rgba(42,216,255,.55);border-radius:10px;box-shadow:0 0 8px rgba(42,216,255,.18)}
+#ui button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 12px rgba(42,216,255,.45)}
+#ui button:active:not(:disabled){transform:translateY(1px)}
+#ui button.pri{background:linear-gradient(100deg,#ff2b8a,#ff5ac8);color:#fff;border-color:#ff8ad8;box-shadow:0 0 14px rgba(255,43,176,.55);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+#ui button.pri:hover:not(:disabled){box-shadow:0 0 20px rgba(255,43,176,.8)}
+#ui button.danger{background:linear-gradient(rgba(90,20,34,.95),rgba(50,12,22,.95));border-color:#ff5a6a;color:#ffd0d6}
+#ui .up{position:relative;background:rgba(255,255,255,.04);color:var(--paper);border:1px solid rgba(255,43,176,.45);border-radius:10px;margin-top:2px}
+#ui .up b{font:italic 800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.3px}
+#ui .up .dim{color:#a99fbf}#ui .up .lv{color:var(--gold);font-weight:700}
 #ui .up button{color:var(--paper)}
-#ui .kv td{border-bottom-color:#3d3248}
-#ui textarea{background:#140f1a}
-#ui .vol{display:flex;align-items:center;gap:12px;font:16px "Black Ops One",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--paper)}
-#ui .vol input{flex:1;accent-color:var(--tan);height:28px}
+#ui .kv td{border-bottom-color:rgba(42,216,255,.18)}
+#ui textarea{background:#0e0a18}
+#ui .vol{display:flex;align-items:center;gap:12px;font:italic 800 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--paper)}
+#ui .vol input{flex:1;accent-color:var(--mag);height:28px}
 </style>
 </head>
 <body>

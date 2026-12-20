@@ -31,7 +31,7 @@ const DEFAULTS = {
   // Economy (pacing toward the 10–20 h target lives mostly here)
   coinMult: 1, coinGrowth: 1.8, costGrowth: 1.22, bossCoins: 60, miniCoins: 20, coinMagnet: 9,
   // Feel / debug
-  screenShake: 1, heroScale: 2.4, damageNumbers: false, timeScale: 1, showDebug: false, showHitboxes: false, godMode: false, bot: false
+  screenShake: 1, heroSize: 3.4, damageNumbers: false, timeScale: 1, showDebug: false, showHitboxes: false, godMode: false, bot: false
 };
 
 // [key, label, min, max, step, restartRequired]; step 'b' = checkbox
@@ -84,7 +84,7 @@ const SCHEMA = [
     ['miniCoins', 'Mini-boss coin bonus', 0, 200, 5]]],
   ['Feel & debug', [
     ['screenShake', 'Screen shake', 0, 3, 0.1], ['timeScale', 'Time scale', 0.1, 3, 0.05],
-    ['heroScale', 'Hero art size (visual only)', 1, 3, 0.05],
+    ['heroSize', 'Hero art size (visual only)', 1, 5, 0.05],
     ['damageNumbers', 'Damage numbers', 0, 0, 'b'], ['showDebug', 'Debug overlay (FPS, DPS)', 0, 0, 'b'],
     ['showHitboxes', 'Show hitboxes (H)', 0, 0, 'b'], ['godMode', 'God mode (G)', 0, 0, 'b'],
     ['bot', 'Autoplay bot', 0, 0, 'b']]]

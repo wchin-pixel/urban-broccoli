@@ -9,6 +9,8 @@ Background removal flood-fills from the image border, so background-coloured pix
 figure survive. Edge spill is cleaned for magenta (ff00ff) and green (00ff00) backgrounds; use green for
 pink or purple subjects. Sprites are trimmed so the feet sit on the bottom edge (they're drawn bottom-centred).
 --split cuts a horizontal sheet into one sprite per figure, left to right.
+--ai uses a segmentation model plus colour key instead of the flood fill: use it for painted art with
+glows, smoke, uneven backgrounds or background-coloured pockets (needs rembg, see remove_bg_ai).
 Needs Pillow: python -m pip install --user pillow
 """
 import argparse, os
@@ -61,6 +63,33 @@ def remove_bg(im, bg, tol, holes):
     return im
 
 
+def remove_bg_ai(im, tol):
+    """Segmentation mask (rembg, birefnet) intersected with a colour key, then edge despill.
+    Handles soft glows, uneven backgrounds and background pockets that the flood fill misses.
+    Needs: python -m pip install "rembg[cpu]" numpy (and the MSVC runtime on Windows)."""
+    import numpy as np
+    from PIL import ImageFilter
+    from rembg import remove, new_session
+    rgb = im.convert('RGB'); a = np.asarray(rgb).astype(np.float32)
+    border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+    bg = np.median(border, axis=0)                              # the actual background colour, even if it isn't pure
+    mask = np.asarray(remove(rgb, session=new_session('birefnet-general-lite'), only_mask=True)).astype(np.float32) / 255
+    d = np.sqrt(((a - bg) ** 2).sum(-1))
+    alpha = np.minimum(mask, np.clip((d - tol * 0.45) / tol, 0, 1))
+    alpha[alpha < 0.04] = 0
+    al = Image.fromarray((alpha * 255).astype(np.uint8))
+    edge = (alpha < 0.98) | (np.asarray(al.filter(ImageFilter.MinFilter(7))) < 128)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    if bg[1] < bg[0] and bg[1] < bg[2]:                         # magenta-ish background
+        spill = np.clip(np.minimum(r, b) - g, 0, None) * edge
+        r -= spill * 0.75; b -= spill * 0.75
+    elif bg[1] > bg[0] and bg[1] > bg[2]:                       # green-ish background
+        spill = np.clip(g - np.maximum(r, b), 0, None) * edge
+        g -= spill * 0.85
+    out = np.dstack([np.clip(a, 0, 255), alpha * 255]).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
 def fit(im, height=None, width=None):
     im = im.crop(im.getbbox())
     if height and im.height > height: im = im.resize((round(im.width * height / im.height), height), Image.LANCZOS)
@@ -96,6 +125,7 @@ if __name__ == '__main__':
     ap.add_argument('--split'); ap.add_argument('--backdrop', action='store_true')
     ap.add_argument('--crop', help='x0,y0,x1,y1: use only this box of the source (e.g. one view of a turnaround)')
     ap.add_argument('--crop-bottom', type=float, default=1.0, help='backdrop: keep this fraction from the top')
+    ap.add_argument('--ai', action='store_true', help='segmentation-model cutout (best for painted art with glows); needs rembg')
     o = ap.parse_args()
     im = Image.open(o.src)
     if o.crop: im = im.crop(tuple(int(v) for v in o.crop.split(',')))
@@ -104,7 +134,7 @@ if __name__ == '__main__':
         if o.width: im = im.resize((o.width, round(im.height * o.width / im.width)), Image.LANCZOS)
         save(im, o.out)
     else:
-        im = remove_bg(im, hex_rgb(o.bg), o.tol, o.holes)
+        im = remove_bg_ai(im, o.tol) if o.ai else remove_bg(im, hex_rgb(o.bg), o.tol, o.holes)
         if o.split:
             for n, part in split(im, o.split.split(',')): save(fit(part, o.height, o.width), os.path.join(o.out, n + '.webp'))
         else:
