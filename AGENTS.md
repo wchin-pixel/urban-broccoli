@@ -1,0 +1,280 @@
+# Gun Runner prototype — agent handoff
+
+Context for any coding agent picking this project up (Cursor, Claude Code, etc.).
+Read this whole file before changing anything. `README.md` is the short human version.
+
+---
+
+## 1. What this is and what the owner wants
+
+A playable **gun-runner** prototype in the style of mobile ad minigames: a lone gunner auto-runs
+down a road, steers left/right, auto-fires, shoots gates to change stats, breaks barrels, dodges
+hazards and fights hordes, mini-bosses and bosses.
+
+Plain HTML5 canvas + vanilla JS. **No build step, no dependencies.** The owner playtests and
+tunes it on PC, plays it on a phone (including offline), and will later **re-skin it** using
+their own art references (there is a sprite hook, see §8). Keep characters, names and art
+original; reskinning is the owner's call.
+
+### Requirements, in the order the owner gave them (all implemented)
+
+**v1 — prototype**
+- Gun runner: run, steer, shoot barrels, gates, enemy hordes and bosses. Tunable on PC.
+
+**v2**
+- **Solo character**: no allies, the player never multiplies.
+- **Much harder**: more enemies, new enemy types, new bosses, road hazards.
+- **12 regions** on one road, each with **its own enemies, hazards, mini-boss and boss**.
+- The game doesn't end after a boss: you move **seamlessly into the next region**, "as if on a
+  VERY long road". After region 12 the regions loop, harder (Loop 2, 3, …).
+- Target **10–20 hours** of total play.
+- **Playable on a phone with no internet** (PWA with a service worker).
+
+**v3**
+- **Coins drop physically** from enemies and **magnetise to the player**, so collecting feels good.
+- **Coin amounts are always whole numbers.** The sources and sinks were rescaled to make this true.
+- **In-run upgrades are NOT reset between regions.** Instead enemy difficulty scales so the
+  balance stays in a similar place.
+- **Enemies can't pass through wooden fences** (any `wall` hazard).
+- **Same-gun pickup = dual wield.** A barrel holding the gun you already have adds a gun:
+  DUAL → TRIPLE → QUAD.
+- **Horde stat check**: the road stops, a screen-wide swarm of small minions must be wiped out to
+  continue. Spaced through each region so that **on average ~70% of attempts succeed**, taking
+  into account the upgrades the player has.
+
+The owner liked the v3 direction. Preserve these rules when extending.
+
+---
+
+## 2. Running it
+
+Serve the folder over HTTP. The service worker and some previews won't work from `file://`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1 8765   # Windows, no installs
+```
+```bash
+python -m http.server 8765        # or: npx serve -l 8765
+```
+Then open http://localhost:8765/.
+
+- **Phone / offline:** put the folder on any HTTPS static host (GitHub Pages, Netlify Drop, …).
+  Open it once online and use "Add to Home Screen". After that it runs offline and full-screen.
+  The service worker is network-first, so an online phone always picks up new builds.
+- **Tuning panel:** on the right; Tab toggles it. It is hidden by default on screens < 900 px wide.
+
+---
+
+## 3. Files and architecture
+
+| File | Role |
+|---|---|
+| `index.html` | Layout (canvas `#c`, `#ui` menu overlay, `aside#panel` tuning panel), PWA tags, script tags, SW registration (https/localhost only). |
+| `js/config.js` | `DEFAULTS` (every tunable), `SCHEMA` (slider groups for the panel), `WEAPONS` (8 tiers), `GATES`, `UPGRADES` (permanent shop). |
+| `js/regions.js` | `REGIONS[12]`: palette, sky, props, enemy roster, hazards, ambient, mini-boss, boss, `hpMul`, `hordeMul`. Data only. |
+| `js/engine.js` | Simulation only, no drawing or DOM: run/region lifecycle, spawners, combat, coins, horde, bosses, enemies, hazards, `update(dt)`. |
+| `js/render.js` | Canvas drawing (pseudo-3D projection), placeholder shape art, HUD, `SPRITES` skin hook. |
+| `js/bot.js` | Autoplay bot (`botSteer`), shop AI (`botShop`) and the headless **balance sim** (`simStart`/`simChunk`/`simEnd`). |
+| `js/ui.js` | Save and config persistence, menus, shop, input, tuning-panel binding, sim UI, main loop, `window.__gr` debug hook, boot. |
+| `sw.js` | Offline cache, network-first. **Bump `VERSION` on every release.** |
+| `manifest.webmanifest`, `icons/` | PWA install metadata. |
+| `serve.ps1` | Tiny localhost static server (PowerShell HttpListener). |
+| `tools/balance-console.js` | Paste-into-DevTools helpers for the sim and horde calibration (§7). |
+
+**Script model:** classic `<script>` tags (not modules) sharing global scope, loaded in this
+order: config → regions → engine → render → bot → ui. Three globals hold all state:
+- `C`: live config (DEFAULTS merged with saved tuning).
+- `S`: persistent save.
+- `G`: the current run.
+
+**World:**
+- `x` runs across the road, from `-ROAD` to `ROAD` (ROAD = 3).
+- `z` is distance along one endless road. The camera is `CAM_BACK` behind the player and draws `VIEW` = 85 units ahead.
+- The logical canvas is 540 wide. `H` is dynamic (900–1170) so it fits phones.
+
+**Region layout:**
+- `buildRegion` fills `G.sched` with `[z, spawnFn]` entries sorted by z. Each spawns lazily once `z < G.z + VIEW`.
+- Segment types: gate, barrels, horde, hazard, mixed, elite.
+- The horde stat check sits in the window 18–40% (and 60–88% if there are 2+ per region), kept clear of the mini-boss (50%) and the boss (100%).
+
+**Phases** (`G.phase`):
+- `run`: moving.
+- `swarm`: horde stat check; the player stops.
+- `mini` and `boss`: stop and fight.
+- After a boss dies: `enterRegion(n+1, G.z + 12)`. The palette blends over about 70 units, so there is no loading screen.
+
+---
+
+## 4. Systems: how they work now
+
+### Scaling
+```
+hpScale(n, p) = enemyHpBase · hpGrowth^n · region.hpMul · (1 + intraRamp·p) · G.adapt
+dmgScale(n)   = 1 + floor(n / enemyDmgStep)
+coinScale(n)  = coinMult · coinGrowth^n · metaCoin
+weaponCap(n)  = min(7, n + 1)      // highest gun tier that can appear in region n
+```
+`n` counts regions across loops (n = loop·12 + r). `p` is progress through the region (0–1).
+
+### Carry-over and enemy scaling (v3)
+- Every in-run pickup persists across regions (`carryOver: 1`): gate bonuses, gun tier, dual level, shields.
+- At each `enterRegion`: `G.adapt = max(1, runPower()/runFree) ^ runAdapt`.
+  - `runPower()` (via `dpsProxy`) is your firepower from pickups divided by firepower with no pickups, using the same gun. It respects the fire-rate, stream and pierce caps.
+  - `runFree = 2`: you keep a 2× head start from what you carried.
+  - `runAdapt = 0.65`: the remainder is partly matched.
+- The region banner shows `ENEMIES ×N` when adapt > 1.05.
+- Lesson learned: `runAdapt: 1` with no head start made pickups pointless once their caps were hit. The bot stalled at region 10 after 25 simulated hours. Don't go back to full matching without re-running the sim.
+
+### Coins (v3): always whole numbers
+- `coinValue(base)` gives a whole number ≥ 1 (stochastic rounding, so the average is exact).
+- `dropCoins(x, z, value, maxPieces, fly)` splits the value into whole-number pieces in `G.drops`.
+- `updDrops`:
+  - Coins pop out with physics.
+  - Within `coinMagnet` (9) of the player, or once the player has passed them, they home in with acceleration. `fly = true` (boss and horde rewards) homes in regardless of distance.
+  - `addCoins` only ever adds whole numbers.
+- Values: kill = `coinValue(enemy.co)`, barrel = 15, turret/roller = 2, mini = `miniCoins`, boss = `bossCoins`, horde clear = `swarmCoins`.
+- Upgrade costs were multiplied by 28.6 when coins became whole numbers (a basic region-1 kill = 1 coin).
+- Uncollected coins are lost on death.
+- **Never introduce fractional coin amounts.**
+
+### Gun barrels and dual wield (v3)
+- A gun barrel stores `gun`. That is the next tier with probability `weaponUpChance` (if under `weaponCap`); otherwise it is your current gun.
+- Same gun → `G.dual++`, up to `maxDual` (3). Each level multiplies damage by (1 + `dualDmg` = 0.35) and fire rate by (1 + `dualRate` = 0.2).
+- Dual level **persists** when you move up a gun tier.
+- Lower tier, or already at max dual → coins instead.
+- Barrel labels show `DUAL/TRIPLE/QUAD <gun>` in gold. Extra guns are drawn on the player and volleys alternate between them.
+
+### Horde stat check (v3)
+- `spawnSwarm` runs 36 units before the stop.
+  - Minion count = `swarmCount · (1 + swarmCountGrowth·k)`, where k = region index + 4·loop.
+  - Minion HP = `swarmHp · (1 + swarmHpGrowth·k) · region.hordeMul`, times hpScale.
+  - Minions are laid out on a 12-wide staggered grid with a fixed radius of 0.2.
+- Minions wait, then march straight at the player (no homing, no separation).
+- Each minion that reaches the player line costs `swarmBreachDmg · dmgScale` HP. This bypasses i-frames; dodge and shields still apply.
+- Clear = none left → `swarmCleared()`: coin burst, back to `run`.
+- `SwarmLog.tries/wins[n]` feeds the sim.
+
+### Fences (v3)
+- `fenceBlock(e, walls, dt)` runs after enemy movement **and** after `separate()`.
+- An enemy crossing a wall's z outside its gap is held just beyond the wall and slides toward the gap.
+- Applies to every `wall` hazard in every region.
+
+### Other systems
+- **Gates:** additive % for damage and fire rate (total capped at `gateBonusCap`), plus range, multishot (≤ `maxMultiBonus`), pierce (≤ `maxPierceBonus`) and heal. Shooting a gate raises its value; bad gates are negative.
+- **Enemy behaviours** (`b`): walk, run, zig, shoot, leap, boom, heal. Shapes (`s`): human, blob, beast, mech, orb, crawler, worm. Optional fields: armour (`ar`), splitting (`sk`/`sn`), flying (`fly`).
+- **Hazards** (`k`): spikes, wall (with gap), pool (dot/slow/slip), roller, mine, laser, turret, geyser. Regions theme them through data.
+- **Ambient:** rain (telegraphed impacts), wind gusts, fog.
+- **Bosses:** attack list `[type, cooldown, params]` using fan, burst, summon, slam, bombs, laser, rain, shield, charge. `p2` holds the enraged phase. A boss is invulnerable until its phase starts.
+- **Meta shop:**
+  - Damage, fire rate, HP, crit, range, coin gain and dodge.
+  - Armory sets your starting gun, capped by region.
+  - Start shields.
+  - Cost = `base · costGrowth^level`.
+- **Checkpoints:** `S.snaps[n] = {weapon, bonus, shields, dual}` is saved on entering region n. Starting region n restores it.
+
+### Persistence
+- `localStorage['gunrunner.save.v2']` holds the save object (`v: 3`). `migrate()` converts v2 coins ×28.6.
+- `localStorage['gunrunner.config.v3']` holds the tuning. This key was bumped when the economy changed, because old tuning would break it. **Bump it again** if you change `DEFAULTS` in a way stored configs would break.
+- The Stats menu exports and imports a base64 save code.
+
+---
+
+## 5. Current balance (measured with the bot sim, not a human)
+
+| Metric | Result |
+|---|---|
+| Bot time to clear all 12 regions | **≈ 7–9 simulated hours** (two runs: 7.1 h and 8.7 h). Humans are expected to take longer (aim: 10–20 h). |
+| Horde clear rate over all attempts | **67% and 68%** in two full campaigns (target 70%). |
+| Fresh character, no upgrades | The bot dies at region 1's horde: the first few runs exist to buy upgrades. |
+
+Per-region `hordeMul` (in regions.js) came from two calibration rounds, geometric-mean averaged,
+then hand-adjusted (Neon City down, The Void up):
+`0.6, 1.7, 1.8, 1.0, 6.4, 1.6, 0.6, 0.75, 1.0, 0.9, 2.0, 1.4`.
+**Volcano's 6.4 is an outlier.** It reflects how strong the bot usually is when it arrives there
+(region 4 is a grind). It deserves a human check.
+
+Sim results are noisy (±10% horde rate, ±2 h between runs). Run at least 2 sims before judging a change.
+
+---
+
+## 6. How to change things safely
+
+- **New tunable:** add it to `DEFAULTS` **and** to a `SCHEMA` group, as `[key, label, min, max, step, restartFlag]` (step `'b'` = checkbox; restartFlag 1 = applies from the next region). The panel builds itself from SCHEMA.
+- **New enemy, hazard or boss:** add data in `regions.js`. Only add engine code for a genuinely new behaviour or hazard kind. Each region's roster must stay unique.
+- **New world object:** add it to `G` in `newRun`, update it in `update()`, draw it in `render()` via `add(z, fn, bias)`. Use the `bias` argument for ground decals instead of shifting z: shifting z hid pools and spikes once.
+- **Coins:** only through `coinValue` + `dropCoins` (or `addCoins` with whole numbers).
+- **Every release:** bump `VERSION` in `sw.js`. Otherwise installed phones keep the old cache until they next go online.
+- **Testing in an automated or hidden browser tab:** `requestAnimationFrame` is throttled when the tab is hidden. Step the game directly: `__gr.newRun(n); for (...) { botSteer(); __gr.update(1/30) }`, then `__gr.render()` and screenshot.
+- **Polluted save while testing:** run `localStorage.clear()` and reload. God-mode loops write checkpoints into the real save unless you run inside the sim (`Sim.on` blocks `saveGame`).
+
+---
+
+## 7. Balance sim and calibration workflow
+
+**In the UI:** the panel's "Balance sim" section. The bot plays from a fresh save at high speed,
+buying upgrades between runs. It reports time per region, deaths, upgrades bought and the
+**horde clear rate**. Your real save is untouched.
+
+**From the console:** paste `tools/balance-console.js` into DevTools on the running game, then:
+```js
+__start({ swarmHp: 1.4 });   // optional config overrides, restored afterwards
+__step();                    // repeat until it prints the summary (each call ≈ 18 s of work)
+__calStart(); __work();      // per-region horde calibration (repeat __work until it prints DONE)
+```
+
+**Horde calibration method that worked:**
+1. Run a full sim. This records each region's **arrival state** (`d.arrive[n]`: upgrades plus checkpoint).
+2. For each region, bisect `hordeMul` so the bot clears about 70% of 20 attempts from that arrival state. Each attempt plays the region from its start, so pickups before the horde count.
+3. Repeat with a second sim and take the geometric mean of the multipliers (arrival states vary a lot between sims).
+4. Arrival-state rates come out lower than the full-campaign rate, because retries happen with more upgrades. So finish by scaling the global `swarmHp` until the **full-campaign** horde rate is about 70%. Rough results: 1.05 → 88%, 1.4 → 79%, 1.55 → 67–68%, 1.7 → 60%.
+
+**Pacing levers:**
+- Economy: `coinMult`, `coinGrowth`, `costGrowth`.
+- Enemies: `hpGrowth`, `enemyHpBase`.
+- Run scaling: `runAdapt`, `runFree`.
+- Example measurement: `costGrowth` 1.24 instead of 1.22 pushed the bot from about 7 h to about 12 h (measured before v3).
+
+---
+
+## 8. Skinning hook
+
+`SPRITES` at the top of `render.js` maps key → image URL. Supported keys:
+- `'player'`
+- any enemy key from regions.js (`'grunt'`, `'bandit'`, …)
+- `'boss:<Boss name>'`
+- `'barrel'`
+
+Images are drawn bottom-centred at the entity's height. Any key without an image falls back to
+the shape art. Coins, gates, hazards and props are still shape-drawn: extend the same pattern if needed.
+
+---
+
+## 9. Debug controls
+
+| Key | Action |
+|---|---|
+| Drag / A D / ← → | Steer |
+| P / Esc | Pause |
+| Space | Start / retry |
+| R | Restart region |
+| J | Skip to horde |
+| M | Skip to mini-boss |
+| B | Skip to boss |
+| 1–8 | Set gun |
+| G | God mode |
+| H | Hitboxes |
+| Tab | Tuning panel |
+
+- **Panel:** jump to any region, + Coins, Unlock next region, export/import config JSON, reset defaults.
+- **Console:** `__gr` exposes `G`, `S`, `C`, `update`, `render`, `newRun`, `simStart`, `simChunk`, `sim`.
+- **Debug overlay** (panel → Feel & debug): FPS, DPS, entity counts, coins in flight, enemy ×adapt.
+
+---
+
+## 10. Known gaps and good next steps
+
+- **No human playtest yet** of the v3 balance. The 7–9 h and 68% figures are the bot's. A human session (Stats menu shows play time) would validate both.
+- Gate damage and fire-rate bonuses are **additive**, so each new gate matters less late in a long run. Consider multiplicative gates if long runs feel flat.
+- Volcano `hordeMul` 6.4 (see §5).
+- Possible additions: a coin-magnet upgrade, an audio and haptics pass, sprite art via `SPRITES`, a pause-menu summary of carried power.
+- Hosting for phone install isn't set up yet (any static HTTPS host works; no server code needed).
