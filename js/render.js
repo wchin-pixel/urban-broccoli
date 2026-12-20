@@ -297,8 +297,8 @@ function updDust() {
   const dt = clamp(G.t - dustT, 0, 0.1), hero = spr('player'); dustT = G.t;
   const ph = G.z / C.runSpeed * 9;
   if (hero && G.runV > 0 && G.state === 'play' && Math.floor(ph / Math.PI) !== Math.floor(dustPh / Math.PI)) {
-    const wu = 1.3 * C.heroSize * hero.im.naturalWidth / hero.im.naturalHeight, fx = Math.floor(ph / Math.PI) % 2 ? -0.09 : 0.2;
-    for (let i = 0; i < 3; i++) DUST.push({ x: G.px + fx * wu + rnd(-0.2, 0.2), z: G.z + rnd(-0.3, 0.2), y: 0.05, vx: rnd(-0.5, 0.5), vy: rnd(0.2, 0.7), r: rnd(0.25, 0.45) * C.heroSize / 3.4, life: 0, max: rnd(0.5, 0.9) });
+    const wu = C.heroH * hero.im.naturalWidth / hero.im.naturalHeight, fx = Math.floor(ph / Math.PI) % 2 ? -0.09 : 0.2;
+    for (let i = 0; i < 3; i++) DUST.push({ x: G.px + fx * wu + rnd(-0.2, 0.2), z: G.z + rnd(-0.3, 0.2), y: 0.05, vx: rnd(-0.5, 0.5), vy: rnd(0.2, 0.7), r: rnd(0.25, 0.45) * C.heroH / 4.4, life: 0, max: rnd(0.5, 0.9) });
   }
   dustPh = ph;
   for (const d of DUST) { d.life += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.r += dt * 0.9; }
@@ -434,12 +434,12 @@ function drawPlayer() {
   if (G.inv > 0 && Math.floor(G.t * 20) % 2) ctx.globalAlpha = 0.45;
   // run-cycle frames advance with distance, so the hero stands still whenever the road stops
   const pk = G.runV > 0 || !IMG['player:idle'] ? 'player' : 'player:idle';
-  // hero art is drawn larger than the hitbox (heroSize is visual only). A single running pose gets a footfall bounce
+  // hero art is drawn larger than the hitbox (heroH is visual only). A single running pose gets a footfall bounce
   // and squash instead of sway, a slight lean into steering, and the current gun in her hand.
-  const hero = spr(pk), hs = hero ? C.heroSize : 1, run = G.runV > 0, hh = 1.3 * hs * p.s;
+  const hero = spr(pk), hs = hero ? C.heroH : 1.3, run = G.runV > 0, hh = hs * p.s;
   if (hero) { const wp = hh * hero.im.naturalWidth / hero.im.naturalHeight; ctx.fillStyle = 'rgba(8,4,12,.4)'; ellipse(p.x + wp * 0.08, p.y, wp * 0.34, wp * 0.08); }
   const ph = G.z / C.runSpeed * 9, oneFrame = hero && hero.frames === 1;
-  const drawn = sprite(pk, p, 1.3 * hs, { t: pk === 'player' ? G.z / C.runSpeed : G.t, run: run && oneFrame ? ph : undefined, bob: run ? undefined : G.t * 1.6, amp: 0.25,
+  const drawn = sprite(pk, p, hs, { t: pk === 'player' ? G.z / C.runSpeed : G.t, run: run && oneFrame ? ph : undefined, bob: run ? undefined : G.t * 1.6, amp: 0.25,
     lean: clamp((G.tx - G.px) * 0.05, -0.07, 0.07), after: hero ? (wp, hp, ax) => heroGuns(hero, wp, hp, ax) : null });
   if (!drawn) {
     body('human', p, 1.3, PLAYER_R, '#2f7bf0', null, false, G.runV > 0 ? G.t * 14 : 0, [], true);
@@ -472,7 +472,7 @@ function heroGuns(hero, wp, hp, ax) {
     ctx.restore();
   }
   const mz = hero.d.muzzle; if (!mz) return;
-  const unit = hp / (1.3 * C.heroSize), mx = (mz[0] - ax) * wp, my = (mz[1] - 1) * hp;
+  const unit = hp / C.heroH, mx = (mz[0] - ax) * wp, my = (mz[1] - 1) * hp;
   muzzleH = -my / unit; muzzleDX = mx / unit - 0.18;
   if (G.state !== 'play' || !G.s || G.fireAcc > 0.45) return;
   const r = unit * 0.5 * (1.15 - G.fireAcc);

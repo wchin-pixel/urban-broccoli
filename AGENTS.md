@@ -283,7 +283,9 @@ neon edges (cyan `#2ad8ff`, magenta `#ff2bb0`, gold coins) in a bold italic syst
   (`muzzle` on the `player` entry). The current gun tier is carried on her (`mounts`: across her back, then hips;
   `holsters` for pistol and SMG), one more per dual level. A run-cycle strip from the owner would replace the
   bounce automatically; hero frames without the launcher would let her hold each tier's gun instead.
-  On-screen size is the visual-only `heroSize` slider (Feel & debug); the hitbox stays `PLAYER_R`.
+  On-screen size is the visual-only `heroH` slider (Feel & debug): the art's height in world units, default 1.8,
+  so she stands about as tall as a regular enemy (1.4) once her raised launcher is counted. The hitbox stays `PLAYER_R`.
+  The key was renamed from `heroSize` so old saved tuning (3.4, far too big) no longer applies.
 - **Regions:** each region has a sky, a road texture, a verge tile, three facades, props, every enemy, its
   mini-boss and boss in `art/<region-slug>/`, plus a `look` entry in `regions.js` (below).
 - Pickups (`art/pickups/`) and the 8 gun tiers (`art/guns/`) are shared by every region.
